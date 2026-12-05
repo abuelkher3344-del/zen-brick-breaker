@@ -6,16 +6,19 @@ import {
   TEXT,
   getTodayDateKey,
 } from '../data/gameCatalog';
+import { MONETIZATION_CONFIG } from '../monetization-config';
 import { soundEngine } from '../services/soundEngine';
-import { tryNativeRewardedAd } from '../services/adsService';
+import { launchRewardedAd } from '../services/adsService';
+import { restoreGooglePlayPurchases } from '../services/billingService';
 
-const SAVE_KEY = 'zbb_save_v1';
+const SAVE_KEY = 'zbb_save_v2';
 
 function createDefaultSave() {
+  const eco = MONETIZATION_CONFIG.startingEconomy;
   return {
-    coins: 550,
-    gems: 40,
-    vip: false,
+    coins: eco.coins, // 200 natural starting coins
+    gems: eco.gems,   // 10 natural starting gems
+    vip: false,       // Strictly locked until verified Google Play purchase
     unlockedSkins: ['pearl'],
     equippedSkin: 'pearl',
     ballPowerLevel: 1,
@@ -28,18 +31,19 @@ function createDefaultSave() {
     spinsUsedToday: 0,
     lastLoginDate: '',
     loginStreak: 0,
-    boosters: {
-      clearRow: 3,
-      doubleBalls: 3,
-      crossLaser: 3,
-      addFive: 3,
-    },
+    boosters: { ...eco.boosters },
     missionsDate: getTodayDateKey(),
     missions: DAILY_MISSIONS_TEMPLATE.map((m) => ({ id: m.id, progress: 0, claimed: false })),
     theme: 'dark',
     lang: 'ar',
     soundEnabled: true,
+    sfxVolume: 0.85,
+    musicVolume: 0.35,
     hapticsEnabled: true,
+    hapticStrength: 'medium', // off | light | medium | strong
+    aimSensitivity: 'precise', // normal | precise | ultra
+    aimControlMode: 'hybrid',  // hybrid | forward | slingshot
+    graphicsQuality: 'high',   // high | medium | low
   };
 }
 
@@ -71,7 +75,7 @@ export function GameProvider({ children }) {
   const [screen, setScreen] = useState(() => {
     const h = window.location.hash.replace('#', '').trim();
     if (['home', 'play', 'stages', 'shop', 'store', 'spin'].includes(h)) return h;
-    if (h === 'daily') return 'play';
+    if (['daily', 'endless', 'boss'].includes(h)) return 'play';
     return 'home';
   });
   const [playConfig, setPlayConfig] = useState(() => {
@@ -82,19 +86,42 @@ export function GameProvider({ children }) {
     return { mode: 'stage', stageNum: 1, runId: 1 };
   });
   const [toast, setToast] = useState(null);
-  const [adModal, setAdModal] = useState(null); // { placement, label, onGrant }
+  const [adModal, setAdModal] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Persist save to LocalStorage & sync sound/theme/RTL
+  // Persist save to LocalStorage & sync sound/music/haptics/theme/RTL
   useEffect(() => {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     } catch {}
-    soundEngine.soundEnabled = save.soundEnabled;
-    soundEngine.hapticsEnabled = save.hapticsEnabled;
+    soundEngine.configure({
+      soundEnabled: save.soundEnabled,
+      sfxVolume: save.sfxVolume ?? 0.85,
+      musicVolume: save.musicVolume ?? 0.35,
+      hapticStrength: save.hapticsEnabled === false ? 'off' : save.hapticStrength || 'medium',
+    });
     document.documentElement.lang = save.lang;
     document.documentElement.dir = save.lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.classList.toggle('dark', save.theme === 'dark');
   }, [save]);
+
+  // Silently verify Google Play VIP entitlements when running inside Play Store TWA
+  useEffect(() => {
+    restoreGooglePlayPurchases().then((res) => {
+      if (!res.ok) return;
+      const vipSku = MONETIZATION_CONFIG.googlePlayBilling.productIds.vipPass;
+      if (res.purchases.some((p) => p.itemId === vipSku)) {
+        setSave((prev) => {
+          if (prev.vip) return prev;
+          const nextSkins = [...prev.unlockedSkins];
+          for (const s of BALL_SKINS) {
+            if (s.vipOnly && !nextSkins.includes(s.id)) nextSkins.push(s.id);
+          }
+          return { ...prev, vip: true, unlockedSkins: nextSkins };
+        });
+      }
+    });
+  }, []);
 
   // Listen to hash changes (for shortcuts & screenshots)
   useEffect(() => {
@@ -242,7 +269,7 @@ export function GameProvider({ children }) {
           soundEngine.playVictory();
           return true;
         }
-        showToast(save.lang === 'ar' ? 'هذه الكرة حصرية لأعضاء VIP!' : 'Exclusive to VIP Pass members!');
+        showToast(save.lang === 'ar' ? 'هذه الكرة حصرية لأعضاء VIP عبر Google Play!' : 'Exclusive to VIP Pass members via Google Play!');
         return false;
       }
       if (skin.currency === 'coins') {
@@ -406,22 +433,27 @@ export function GameProvider({ children }) {
 
   const watchRewardedAd = useCallback(
     ({ placement, labelAr, labelEn, onReward }) => {
-      // VIP / No Ads members skip the ad immediately and receive the reward!
+      // Only verified paid Google Play VIP members skip ads
       if (save.vip) {
         onReward();
         soundEngine.playVictory();
-        showToast(save.lang === 'ar' ? 'VIP بدون إعلانات — تم منح المكافأة فوراً ★' : 'VIP No-Ads — Instant Reward Granted ★');
+        showToast(save.lang === 'ar' ? 'عضوية VIP بدون إعلانات — تم منح المكافأة ★' : 'VIP No-Ads — Reward Granted ★');
         return;
       }
-      tryNativeRewardedAd({
+      launchRewardedAd({
         placement,
         onRewarded: () => {
           onReward();
           soundEngine.playVictory();
         },
-        onFallbackDemo: () => {
+        onDismissed: () => {
+          showToast(save.lang === 'ar' ? 'لم تكتمل مشاهدة الإعلان — لم تُمنح المكافأة.' : 'Ad dismissed early — no reward granted.');
+        },
+        onOpenVideoPlayer: ({ adUnitId, durationSeconds }) => {
           setAdModal({
             placement,
+            adUnitId,
+            durationSeconds,
             label: save.lang === 'ar' ? labelAr : labelEn,
             onGrant: () => {
               setAdModal(null);
@@ -435,10 +467,24 @@ export function GameProvider({ children }) {
     [save.vip, save.lang, showToast]
   );
 
+  const updateSettings = useCallback((patch) => {
+    setSave((p) => ({ ...p, ...patch }));
+  }, []);
+
   const toggleTheme = () => setSave((p) => ({ ...p, theme: p.theme === 'dark' ? 'light' : 'dark' }));
   const toggleLang = () => setSave((p) => ({ ...p, lang: p.lang === 'ar' ? 'en' : 'ar' }));
-  const toggleSound = () => setSave((p) => ({ ...p, soundEnabled: !p.soundEnabled }));
-  const toggleHaptics = () => setSave((p) => ({ ...p, hapticsEnabled: !p.hapticsEnabled }));
+  const toggleSound = () =>
+    setSave((p) => ({
+      ...p,
+      soundEnabled: !p.soundEnabled,
+      sfxVolume: !p.soundEnabled && (p.sfxVolume ?? 0) === 0 ? 0.85 : p.sfxVolume,
+    }));
+  const toggleHaptics = () =>
+    setSave((p) => ({
+      ...p,
+      hapticsEnabled: !p.hapticsEnabled,
+      hapticStrength: p.hapticsEnabled ? 'off' : 'medium',
+    }));
 
   const t = TEXT[save.lang] || TEXT.ar;
 
@@ -461,6 +507,9 @@ export function GameProvider({ children }) {
     watchRewardedAd,
     adModal,
     setAdModal,
+    settingsOpen,
+    setSettingsOpen,
+    updateSettings,
     spendGemsForRevive,
     buyOrEquipSkin,
     upgradeBallPower,

@@ -1,4 +1,7 @@
 // Bilingual AR/EN catalog, 16 Ball Skins & Trails, Store Packs, Daily Spin, Missions & 160+ Stage Generator
+import { MONETIZATION_CONFIG } from '../monetization-config';
+
+const { productIds } = MONETIZATION_CONFIG.googlePlayBilling;
 
 export const BALL_SKINS = [
   { id: 'pearl', nameAr: 'لؤلؤة زين', nameEn: 'Classic Pearl', style: 'pearl', core: '#FFF7E8', edge: '#DEC5A0', trail: 'rgba(247, 226, 192, 0.42)', currency: 'coins', price: 0, bonusPower: 0 },
@@ -21,7 +24,7 @@ export const BALL_SKINS = [
 
 export const STORE_PACKS = [
   {
-    sku: 'zbb_vip_pass',
+    sku: productIds.vipPass,
     type: 'vip',
     titleAr: 'عضوية VIP / بدون إعلانات',
     titleEn: 'VIP Pass / No Ads',
@@ -34,7 +37,7 @@ export const STORE_PACKS = [
     reward: { vip: true, gems: 100, coins: 1500 },
   },
   {
-    sku: 'zbb_starter_bundle',
+    sku: productIds.starterBundle,
     type: 'bundle',
     titleAr: 'حزمة الانطلاقة الذكية',
     titleEn: 'Zen Starter Bundle',
@@ -47,7 +50,7 @@ export const STORE_PACKS = [
     reward: { coins: 2500, gems: 80, boosters: { clearRow: 3, doubleBalls: 3, crossLaser: 3, addFive: 3 } },
   },
   {
-    sku: 'zbb_coins_3000',
+    sku: productIds.coins3000,
     type: 'coins',
     titleAr: 'صندوق 3,000 عملة ذهبية',
     titleEn: '3,000 Cozy Coins Chest',
@@ -58,7 +61,7 @@ export const STORE_PACKS = [
     reward: { coins: 3000 },
   },
   {
-    sku: 'zbb_gems_200',
+    sku: productIds.gems200,
     type: 'gems',
     titleAr: 'حقيبة 200 جوهرة نادرة',
     titleEn: '200 Rare Gems Pouch',
@@ -71,14 +74,14 @@ export const STORE_PACKS = [
 ];
 
 export const SPIN_REWARDS = [
-  { id: 'c150', labelAr: '150 عملة', labelEn: '150 Coins', color: '#7CCBB3', reward: { coins: 150 } },
-  { id: 'g10', labelAr: '10 جواهر', labelEn: '10 Gems', color: '#A99BE8', reward: { gems: 10 } },
-  { id: 'bRow', labelAr: 'تدمير صف', labelEn: 'Clear Row', color: '#F2B28C', reward: { booster: 'clearRow', qty: 1 } },
-  { id: 'c300', labelAr: '300 عملة', labelEn: '300 Coins', color: '#7FB7E5', reward: { coins: 300 } },
-  { id: 'bLas', labelAr: 'ليزر متقاطع', labelEn: 'Cross Laser', color: '#E394A4', reward: { booster: 'crossLaser', qty: 1 } },
-  { id: 'g25', labelAr: '25 جوهرة', labelEn: '25 Gems', color: '#E8C57B', reward: { gems: 25 } },
-  { id: 'b2x', labelAr: 'مضاعفة ×2', labelEn: '2x Balls', color: '#8BBFA8', reward: { booster: 'doubleBalls', qty: 1 } },
-  { id: 'jack', labelAr: '600 عملة ★', labelEn: '600 Coins ★', color: '#D49A89', reward: { coins: 600, gems: 15 } },
+  { id: 'c150', icon: '🪙', shortAr: '150', shortEn: '150', labelAr: '150 عملة ذهبية', labelEn: '150 Coins', color: '#10B981', reward: { coins: 150 } },
+  { id: 'g10', icon: '💎', shortAr: '10', shortEn: '10', labelAr: '10 جواهر', labelEn: '10 Gems', color: '#7C3AED', reward: { gems: 10 } },
+  { id: 'bRow', icon: '💥', shortAr: 'صف', shortEn: 'ROW', labelAr: 'أداة تدمير صف', labelEn: 'Clear Row', color: '#F97316', reward: { booster: 'clearRow', qty: 1 } },
+  { id: 'c300', icon: '🪙', shortAr: '300', shortEn: '300', labelAr: '300 عملة ذهبية', labelEn: '300 Coins', color: '#0284C7', reward: { coins: 300 } },
+  { id: 'bLas', icon: '⚡', shortAr: 'ليزر', shortEn: 'LASER', labelAr: 'أداة ليزر متقاطع', labelEn: 'Cross Laser', color: '#E11D48', reward: { booster: 'crossLaser', qty: 1 } },
+  { id: 'g25', icon: '💎', shortAr: '25', shortEn: '25', labelAr: '25 جوهرة نادرة', labelEn: '25 Rare Gems', color: '#D97706', reward: { gems: 25 } },
+  { id: 'b2x', icon: '🔥', shortAr: '×2', shortEn: '×2', labelAr: 'مضاعفة الكرات ×2', labelEn: '2x Balls', color: '#0D9488', reward: { booster: 'doubleBalls', qty: 1 } },
+  { id: 'jack', icon: '👑', shortAr: '600★', shortEn: '600★', labelAr: 'الجائزة الكبرى: 600 عملة + 15 جوهرة!', labelEn: 'JACKPOT: 600 Coins + 15 Gems!', color: '#B45309', isJackpot: true, reward: { coins: 600, gems: 15 } },
 ];
 
 export const DAILY_MISSIONS_TEMPLATE = [
@@ -304,7 +307,8 @@ export const TEXT = {
     doubleBalls: 'مضاعفة ×2',
     crossLaser: 'ليزر متقاطع',
     addFive: '+5 كرات',
-    aimHint: 'اسحب للتصويب وأفلت لإطلاق الكور بهدوء',
+    aimHint: 'اسحب للأمام أو للخلف للتصويب بدقة الدرجات وأفلت للإطلاق',
+    settings: 'الإعدادات',
     victoryTitle: 'مرحلة مكتملة ببراعة!',
     nextStage: 'المرحلة التالية',
     replay: 'إعادة',
@@ -353,7 +357,8 @@ export const TEXT = {
     doubleBalls: '2x Balls',
     crossLaser: 'Cross Laser',
     addFive: '+5 Balls',
-    aimHint: 'Drag to aim (2-bounce preview) & release',
+    aimHint: 'Drag forward or pull back to aim (with degree gauge) & release',
+    settings: 'Settings',
     victoryTitle: 'Stage Cleared!',
     nextStage: 'Next Stage',
     replay: 'Replay',

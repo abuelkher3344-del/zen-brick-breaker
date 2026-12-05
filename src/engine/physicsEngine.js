@@ -125,13 +125,21 @@ export class ZenPhysicsEngine {
     this.skin = config.skin;
     this.ballDamage = config.ballDamage || 1;
     this.starterBalls = config.starterBalls || 10;
+    this.aimSensitivity = config.aimSensitivity || 'precise';
+    this.aimControlMode = config.aimControlMode || 'hybrid';
+    this.graphicsQuality = config.graphicsQuality || 'high';
 
     this.phase = 'aiming'; // aiming | firing | recalling | victory | gameover
     this.entities = [];
     this.balls = [];
     this.particles = [];
     this.beams = [];
+    this.shockwaves = [];
     this.popups = [];
+    this.shakeTime = 0;
+    this.shakeMag = 0;
+    this.screenFlash = { alpha: 0, color: '#43E6BA' };
+    this.bossIntroTimer = 0;
 
     this.launchX = 180;
     this.nextLaunchX = null;
@@ -140,11 +148,17 @@ export class ZenPhysicsEngine {
     this.doubleActive = false;
 
     this.ballsToSpawn = 0;
+    this.launchedCount = 0;
     this.spawnCooldown = 0;
     this.fireDirX = 0;
     this.fireDirY = -1;
 
     this.isPointerDown = false;
+    this.dragStartX = 0;
+    this.dragStartY = 0;
+    this.dragCurX = 0;
+    this.dragCurY = 0;
+    this.usingSlingshot = false;
     this.aimAngle = -Math.PI / 2;
     this.hasValidAim = false;
 
@@ -166,10 +180,39 @@ export class ZenPhysicsEngine {
     this.startLoop();
   }
 
-  updateExternalConfig({ theme, skin, ballDamage }) {
+  updateExternalConfig({ theme, skin, ballDamage, aimSensitivity, aimControlMode, graphicsQuality }) {
     if (theme) this.theme = theme;
     if (skin) this.skin = skin;
     if (typeof ballDamage === 'number') this.ballDamage = ballDamage;
+    if (aimSensitivity) this.aimSensitivity = aimSensitivity;
+    if (aimControlMode) this.aimControlMode = aimControlMode;
+    if (graphicsQuality && graphicsQuality !== this.graphicsQuality) {
+      this.graphicsQuality = graphicsQuality;
+      this.resize();
+    }
+  }
+
+  getQualityScale() {
+    if (this.graphicsQuality === 'low') return { dprCap: 1.25, particles: 0.35, shake: 0.25, shadows: false };
+    if (this.graphicsQuality === 'medium') return { dprCap: 1.75, particles: 0.65, shake: 0.7, shadows: true };
+    return { dprCap: 2.5, particles: 1.0, shake: 1.0, shadows: true };
+  }
+
+  triggerShake(mag = 6, duration = 0.22) {
+    const q = this.getQualityScale();
+    if (q.shake <= 0) return;
+    this.shakeMag = Math.max(this.shakeMag, mag * q.shake);
+    this.shakeTime = Math.max(this.shakeTime, duration);
+  }
+
+  spawnShockwave(x, y, color = '#43E6BA', maxRadius = 110, lineWidth = 5) {
+    if (this.graphicsQuality === 'low') return;
+    this.shockwaves.push({ x, y, r: 8, maxRadius, color, alpha: 0.95, lineWidth });
+  }
+
+  triggerFlash(color = '#43E6BA', alpha = 0.22) {
+    if (this.graphicsQuality === 'low') return;
+    this.screenFlash = { color, alpha };
   }
 
   resize() {
@@ -177,7 +220,8 @@ export class ZenPhysicsEngine {
     if (!rect || rect.width < 100 || rect.height < 160) return;
     this.width = Math.floor(rect.width);
     this.height = Math.floor(rect.height);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const { dprCap } = this.getQualityScale();
+    this.dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.canvas.style.width = `${this.width}px`;
@@ -208,7 +252,12 @@ export class ZenPhysicsEngine {
     this.balls = [];
     this.particles = [];
     this.beams = [];
+    this.shockwaves = [];
     this.popups = [];
+    this.shakeTime = 0;
+    this.shakeMag = 0;
+    this.screenFlash = { alpha: 0, color: '#43E6BA' };
+    this.bossIntroTimer = 0;
     this.score = 0;
     this.combo = 0;
     this.turnCount = 0;
@@ -230,6 +279,11 @@ export class ZenPhysicsEngine {
     } else {
       const spec = generateStageSpec(this.stageNum, this.mode === 'daily');
       this.isBossStage = spec.isBoss;
+      this.bossIntroTimer = spec.isBoss ? 2.4 : 0;
+      if (spec.isBoss) {
+        soundEngine.playBossAlert();
+        this.triggerShake(7, 0.35);
+      }
       this.totalBalls = Math.max(spec.recommendedBalls, this.starterBalls);
       this.entities = spec.entities.map((e) => ({ ...e, hitFlash: 0 }));
       this.initialTotalHp = Math.max(
@@ -275,60 +329,123 @@ export class ZenPhysicsEngine {
     this.endlessWave += 1;
   }
 
-  // Pointer Controls (Mouse & Touch)
+  // Seamless Dual-Mode Pointer Controls (Direct Forward Aim OR Pull-Back Slingshot + Sensitivity Smoothing)
   handlePointerDown(clientX, clientY) {
     if (this.phase !== 'aiming') return;
     soundEngine.ensureContext();
+    const rect = this.canvas.getBoundingClientRect();
     this.isPointerDown = true;
-    this.updateAimFromClient(clientX, clientY);
+    this.dragStartX = clientX - rect.left;
+    this.dragStartY = clientY - rect.top;
+    this.dragCurX = this.dragStartX;
+    this.dragCurY = this.dragStartY;
+    this.usingSlingshot = this.aimControlMode === 'slingshot';
+    this.updateAimFromClient(clientX, clientY, true);
   }
 
   handlePointerMove(clientX, clientY) {
     if (!this.isPointerDown || this.phase !== 'aiming') return;
-    this.updateAimFromClient(clientX, clientY);
+    this.updateAimFromClient(clientX, clientY, false);
   }
 
   handlePointerUp() {
     if (!this.isPointerDown || this.phase !== 'aiming') return;
     this.isPointerDown = false;
+    this.usingSlingshot = false;
     if (this.hasValidAim) {
       this.fireVolley();
     }
   }
 
-  updateAimFromClient(clientX, clientY) {
+  updateAimFromClient(clientX, clientY, isInitial = false) {
     const rect = this.canvas.getBoundingClientRect();
     const px = clientX - rect.left;
     const py = clientY - rect.top;
-    const dx = px - this.launchX;
-    const dy = py - this.floorY;
+    this.dragCurX = px;
+    this.dragCurY = py;
 
-    if (dy > -14) {
+    // Mode 1: Slingshot Pull-Back Only (drag backward from anywhere on screen!)
+    if (this.aimControlMode === 'slingshot') {
+      const pullDx = this.dragStartX - px;
+      const pullDy = this.dragStartY - py;
+      if (Math.hypot(pullDx, pullDy) > 16 && pullDy < -8) {
+        this.usingSlingshot = true;
+        this.setClampedAim(pullDx, pullDy, isInitial);
+      } else {
+        this.hasValidAim = false;
+      }
+      return;
+    }
+
+    // Mode 2: Forward Direct Aim Only
+    if (this.aimControlMode === 'forward') {
+      this.usingSlingshot = false;
+      const dx = px - this.launchX;
+      const dy = py - this.floorY;
+      if (dy < -12) this.setClampedAim(dx, dy, isInitial);
+      else this.hasValidAim = false;
+      return;
+    }
+
+    // Mode 3: Smart Hybrid (Default — supports BOTH push-forward AND pull-back seamlessly!)
+    const pullFromAnchorY = py - this.dragStartY;
+    const pullFromAnchorDist = Math.hypot(px - this.dragStartX, pullFromAnchorY);
+
+    if (py >= this.floorY - 12) {
+      // Finger below launcher: classic slingshot relative to launcher
       const pullDx = this.launchX - px;
       const pullDy = this.floorY - py;
-      if (Math.hypot(pullDx, pullDy) > 22 && pullDy < -12) {
-        this.setClampedAim(pullDx, pullDy);
+      if (Math.hypot(pullDx, pullDy) > 18 && pullDy < -8) {
+        this.usingSlingshot = true;
+        this.setClampedAim(pullDx, pullDy, isInitial);
         return;
       }
       this.hasValidAim = false;
       return;
     }
-    this.setClampedAim(dx, dy);
+
+    if (!isInitial && pullFromAnchorY > 26 && pullFromAnchorDist > 28) {
+      // Player touched arena and pulled finger BACKWARD -> smooth slingshot relative to drag anchor!
+      const pullDx = this.dragStartX - px;
+      const pullDy = this.dragStartY - py;
+      if (pullDy < -10) {
+        this.usingSlingshot = true;
+        this.setClampedAim(pullDx, pullDy, isInitial);
+        return;
+      }
+    }
+
+    // Otherwise: crisp direct forward aim toward player's finger
+    this.usingSlingshot = false;
+    this.setClampedAim(px - this.launchX, py - this.floorY, isInitial);
   }
 
-  setClampedAim(dx, dy) {
-    let angle = Math.atan2(dy, dx);
-    const minAngle = -Math.PI + 0.16;
-    const maxAngle = -0.16;
-    if (angle < minAngle) angle = minAngle;
-    if (angle > maxAngle) angle = maxAngle;
-    this.aimAngle = angle;
+  setClampedAim(dx, dy, isInitial = false) {
+    let targetAngle = Math.atan2(dy, dx);
+    const minAngle = -Math.PI + 0.14; // ~172° left
+    const maxAngle = -0.14;           // ~8° right
+    if (targetAngle < minAngle) targetAngle = minAngle;
+    if (targetAngle > maxAngle) targetAngle = maxAngle;
+
+    if (isInitial || !this.hasValidAim || this.aimSensitivity === 'normal') {
+      this.aimAngle = targetAngle;
+    } else {
+      // Smooth fine-precision angular damping for Precise & Ultra settings
+      const smoothFactor = this.aimSensitivity === 'ultra' ? 0.32 : 0.58;
+      this.aimAngle = this.aimAngle + (targetAngle - this.aimAngle) * smoothFactor;
+    }
     this.hasValidAim = true;
+  }
+
+  getLaunchDegrees() {
+    // 90° = straight up, 10° = far right, 170° = far left
+    return Math.round(Math.abs(this.aimAngle) * (180 / Math.PI));
   }
 
   fireVolley() {
     this.phase = 'firing';
     this.combo = 0;
+    this.launchedCount = 0;
     this.volleyElapsed = 0;
     this.nextLaunchX = null;
     this.fireDirX = Math.cos(this.aimAngle);
@@ -382,7 +499,10 @@ export class ZenPhysicsEngine {
     if (affected) {
       const yBeam = this.topOffset + (maxBottom + 0.5) * this.cellH;
       this.beams.push({ type: 'h', y: yBeam, alpha: 1, color: '#FFAC63' });
-      soundEngine.playBooster();
+      this.spawnShockwave(this.width / 2, yBeam, '#FFAC63', this.width * 0.6, 6);
+      this.triggerShake(9, 0.28);
+      this.triggerFlash('#FFAC63', 0.22);
+      soundEngine.playLaserBlast();
       this.checkVictory();
       this.emitHud();
     }
@@ -393,7 +513,10 @@ export class ZenPhysicsEngine {
     if (this.doubleActive) return false;
     this.doubleActive = true;
     soundEngine.playBooster();
-    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: 'x2 BALLS!', color: '#43E6BA', alpha: 1 });
+    this.spawnShockwave(this.launchX, this.floorY, '#43E6BA', 95, 5);
+    this.spawnParticles(this.launchX, this.floorY, '#43E6BA', 14);
+    this.triggerFlash('#43E6BA', 0.15);
+    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: '×2 BALLS!', color: '#43E6BA', alpha: 1 });
     this.emitHud();
     return true;
   }
@@ -409,6 +532,10 @@ export class ZenPhysicsEngine {
 
     this.beams.push({ type: 'h', y: cy, alpha: 1, color: '#43E6BA' });
     this.beams.push({ type: 'v', x: cx, alpha: 1, color: '#A88FFF' });
+    this.spawnShockwave(cx, cy, '#A88FFF', 135, 7);
+    this.spawnShockwave(cx, cy, '#43E6BA', 85, 4);
+    this.triggerShake(11, 0.32);
+    this.triggerFlash('#A88FFF', 0.24);
 
     const survivors = [];
     let brokenCount = 0;
@@ -426,7 +553,7 @@ export class ZenPhysicsEngine {
         this.score += Math.min(dmg, 30);
         if (ent.hp <= 0) {
           brokenCount += 1;
-          this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, getBrickPalette(ent.maxHp, ent.kind === 'boss').top, 12);
+          this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, getBrickPalette(ent.maxHp, ent.kind === 'boss').top, ent.kind === 'boss' ? 32 : 14);
           continue;
         }
       }
@@ -434,7 +561,7 @@ export class ZenPhysicsEngine {
     }
     this.entities = survivors;
     if (brokenCount > 0) this.config.onBrickDestroyed?.(brokenCount);
-    soundEngine.playBooster();
+    soundEngine.playLaserBlast();
     this.checkVictory();
     this.emitHud();
     return true;
@@ -443,7 +570,9 @@ export class ZenPhysicsEngine {
   addFiveBalls() {
     this.totalBalls += 5;
     soundEngine.playPickup();
-    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: '+5', color: '#58C8FF', alpha: 1 });
+    this.spawnShockwave(this.launchX, this.floorY, '#58C8FF', 75, 4);
+    this.spawnParticles(this.launchX, this.floorY, '#58C8FF', 10);
+    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: '+5 BALLS', color: '#58C8FF', alpha: 1 });
     this.emitHud();
     return true;
   }
@@ -493,6 +622,15 @@ export class ZenPhysicsEngine {
   }
 
   update(dt) {
+    if (this.bossIntroTimer > 0) this.bossIntroTimer = Math.max(0, this.bossIntroTimer - dt);
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - dt);
+      if (this.shakeTime === 0) this.shakeMag = 0;
+    }
+    if (this.screenFlash.alpha > 0) {
+      this.screenFlash.alpha = Math.max(0, this.screenFlash.alpha - dt * 1.4);
+    }
+
     for (const ent of this.entities) {
       if (ent.hitFlash > 0) ent.hitFlash = Math.max(0, ent.hitFlash - dt * 6);
     }
@@ -505,8 +643,13 @@ export class ZenPhysicsEngine {
       return p.alpha > 0;
     });
     this.beams = this.beams.filter((b) => {
-      b.alpha -= dt * 2.5;
+      b.alpha -= dt * 2.3;
       return b.alpha > 0;
+    });
+    this.shockwaves = this.shockwaves.filter((sw) => {
+      sw.r += (sw.maxRadius - sw.r) * Math.min(1, dt * 8.5) + 45 * dt;
+      sw.alpha -= dt * 2.2;
+      return sw.alpha > 0 && sw.r < sw.maxRadius;
     });
     this.popups = this.popups.filter((p) => {
       p.y -= 38 * dt;
@@ -557,6 +700,8 @@ export class ZenPhysicsEngine {
           trail: [],
           bounces: 0,
         });
+        soundEngine.playBallLaunch(this.launchedCount);
+        this.launchedCount += 1;
         this.ballsToSpawn -= 1;
         this.spawnCooldown += 0.036; // Snappy tighter ball stream
       }
@@ -584,15 +729,18 @@ export class ZenPhysicsEngine {
           b.x = minX;
           b.vx = Math.abs(b.vx);
           b.bounces += 1;
+          soundEngine.playWallBounce();
         } else if (b.x > maxX) {
           b.x = maxX;
           b.vx = -Math.abs(b.vx);
           b.bounces += 1;
+          soundEngine.playWallBounce();
         }
         if (b.y < minY) {
           b.y = minY;
           b.vy = Math.abs(b.vy);
           b.bounces += 1;
+          soundEngine.playWallBounce();
         }
 
         if (Math.abs(b.vy) < baseSpeed * 0.14) {
@@ -625,17 +773,31 @@ export class ZenPhysicsEngine {
 
             if (ent.hp <= 0) {
               newlyBroken += 1;
-              const pal = getBrickPalette(ent.maxHp, ent.kind === 'boss');
-              this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, pal.top, ent.kind === 'boss' ? 30 : 10);
-              soundEngine.playBrickBreak(this.combo);
-              if (ent.armored || ent.kind === 'boss') {
-                const bonus = ent.kind === 'boss' ? 120 : 15;
+              const isBoss = ent.kind === 'boss';
+              const pal = getBrickPalette(ent.maxHp, isBoss);
+              const cx = r.x + r.w / 2;
+              const cy = r.y + r.h / 2;
+              this.spawnParticles(cx, cy, pal.top, isBoss ? 42 : 12);
+              soundEngine.playBrickBreak(this.combo, isBoss);
+              if (isBoss) {
+                this.spawnShockwave(cx, cy, '#FFD45C', 170, 8);
+                this.spawnShockwave(cx, cy, '#C072FF', 120, 5);
+                this.triggerShake(14, 0.45);
+                this.triggerFlash('#FFD45C', 0.3);
+              } else if (ent.armored) {
+                this.spawnShockwave(cx, cy, pal.top, 48, 3);
+              }
+              if (ent.armored || isBoss) {
+                const bonus = isBoss ? 120 : 15;
                 this.config.onCoinsPicked?.(bonus);
-                this.popups.push({ x: r.x + r.w / 2, y: r.y + r.h / 2, text: `+${bonus}`, color: '#FFD45C', alpha: 1 });
+                this.popups.push({ x: cx, y: cy, text: `+${bonus}`, color: '#FFD45C', alpha: 1 });
               }
               this.entities.splice(j, 1);
             } else {
               soundEngine.playBrickHit(this.combo);
+              if (ent.kind === 'boss') {
+                this.triggerShake(2.6, 0.08);
+              }
             }
             break;
           }
@@ -676,8 +838,11 @@ export class ZenPhysicsEngine {
       this.popups.push({ x: ox, y: oy, text: '+25', color: '#FFD45C', alpha: 1 });
       this.spawnParticles(ox, oy, '#FFD45C', 9);
     } else if (ent.kind === 'laser_orb') {
+      soundEngine.playLaserBlast();
       this.beams.push({ type: 'h', y: oy, alpha: 1, color: '#43E6BA' });
       this.beams.push({ type: 'v', x: ox, alpha: 1, color: '#58C8FF' });
+      this.spawnShockwave(ox, oy, '#43E6BA', 95, 5);
+      this.triggerShake(7, 0.22);
       const dmg = Math.max(4, this.ballDamage * 3);
       for (let k = this.entities.length - 1; k >= 0; k--) {
         const e = this.entities[k];
@@ -802,7 +967,9 @@ export class ZenPhysicsEngine {
   }
 
   spawnParticles(x, y, color, count = 9) {
-    for (let i = 0; i < count; i++) {
+    const q = this.getQualityScale();
+    const scaledCount = Math.max(2, Math.round(count * q.particles));
+    for (let i = 0; i < scaledCount; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = 55 + Math.random() * 160;
       this.particles.push({
@@ -943,8 +1110,16 @@ export class ZenPhysicsEngine {
   // ---------- Bright, Crisp Soft-3D 60 FPS Canvas Renderer ----------
   render() {
     const ctx = this.ctx;
+    const q = this.getQualityScale();
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
+
+    // Damped Pro Screen Shake on Boss Hits & Special Abilities
+    if (this.shakeTime > 0 && this.shakeMag > 0.2) {
+      const sx = (Math.random() - 0.5) * 2 * this.shakeMag;
+      const sy = (Math.random() - 0.5) * 2 * this.shakeMag;
+      ctx.translate(sx, sy);
+    }
 
     const isDark = this.theme === 'dark';
 
@@ -979,16 +1154,39 @@ export class ZenPhysicsEngine {
     ctx.stroke();
     ctx.restore();
 
-    // Cross-Laser Beams
+    // Multi-Layer Luminous Cross-Laser Beams
     for (const beam of this.beams) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, beam.alpha * 0.85);
+      const a = Math.max(0, beam.alpha);
+      ctx.globalAlpha = a * 0.42;
       ctx.fillStyle = beam.color;
       if (beam.type === 'h') {
-        ctx.fillRect(this.padX, beam.y - 8, this.width - this.padX * 2, 16);
+        ctx.fillRect(this.padX, beam.y - 14, this.width - this.padX * 2, 28);
+        ctx.globalAlpha = a * 0.92;
+        ctx.fillRect(this.padX, beam.y - 5, this.width - this.padX * 2, 10);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(this.padX, beam.y - 2, this.width - this.padX * 2, 4);
       } else {
-        ctx.fillRect(beam.x - 8, this.topOffset, 16, this.floorY - this.topOffset);
+        ctx.fillRect(beam.x - 14, this.topOffset, 28, this.floorY - this.topOffset);
+        ctx.globalAlpha = a * 0.92;
+        ctx.fillRect(beam.x - 5, this.topOffset, 10, this.floorY - this.topOffset);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(beam.x - 2, this.topOffset, 4, this.floorY - this.topOffset);
       }
+      ctx.restore();
+    }
+
+    // Expanding Energy Shockwave Rings
+    for (const sw of this.shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sw.alpha);
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = Math.max(1.2, sw.lineWidth * sw.alpha);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -998,17 +1196,63 @@ export class ZenPhysicsEngine {
       if (!this.isBreakable(ent)) {
         this.renderOrb(ctx, ent, r);
       } else {
-        this.renderBrick(ctx, ent, r, isDark);
+        this.renderBrick(ctx, ent, r, isDark, q.shadows);
       }
     }
 
-    // Multi-Bounce Dotted Aiming Line (Segment 1 + Bounce 1 + Segment 2 + Bounce 2 + Final Segment)
+    // Multi-Bounce Dotted Aiming Line + Protractor Degree Angle Gauge + Slingshot Cord
     if (this.phase === 'aiming' && this.hasValidAim) {
       const pts = this.computeAimPath();
       ctx.save();
+
+      // 1. Protractor Arc & Degree Angle Gauge around Launcher
+      const arcR = 46;
+      ctx.beginPath();
+      ctx.arc(this.launchX, this.floorY, arcR, -Math.PI + 0.12, -0.12);
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.2)' : 'rgba(24,34,52,0.2)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Active Angle Sweep Arc
+      ctx.beginPath();
+      ctx.arc(this.launchX, this.floorY, arcR, this.aimAngle, 0, false);
+      ctx.strokeStyle = isDark ? 'rgba(67, 230, 186, 0.75)' : 'rgba(17, 155, 118, 0.75)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Fine 30-degree tick marks on protractor
+      for (let d = 30; d <= 150; d += 30) {
+        const rad = (-d * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(this.launchX + Math.cos(rad) * (arcR - 4), this.floorY + Math.sin(rad) * (arcR - 4));
+        ctx.lineTo(this.launchX + Math.cos(rad) * (arcR + 4), this.floorY + Math.sin(rad) * (arcR + 4));
+        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(24,34,52,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Optional Slingshot Pull-Back Cord visual when player pulls backward
+      if (this.usingSlingshot) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 212, 92, 0.78)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(this.dragStartX, this.dragStartY);
+        ctx.lineTo(this.dragCurX, this.dragCurY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(this.dragStartX, this.dragStartY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 212, 92, 0.85)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. Multi-Bounce Dotted Trajectory Segments
       const segColors = isDark
-        ? ['rgba(67, 230, 186, 0.96)', 'rgba(88, 200, 255, 0.85)', 'rgba(255, 212, 92, 0.72)']
-        : ['rgba(17, 155, 118, 0.95)', 'rgba(28, 128, 206, 0.85)', 'rgba(218, 122, 24, 0.75)'];
+        ? ['rgba(67, 230, 186, 0.96)', 'rgba(88, 200, 255, 0.88)', 'rgba(255, 212, 92, 0.78)']
+        : ['rgba(17, 155, 118, 0.95)', 'rgba(28, 128, 206, 0.88)', 'rgba(218, 122, 24, 0.78)'];
 
       for (let i = 0; i < pts.length - 1; i++) {
         ctx.strokeStyle = segColors[Math.min(i, segColors.length - 1)];
@@ -1037,9 +1281,35 @@ export class ZenPhysicsEngine {
       // Draw crisp final target marker dot at the end of the 2nd bounce trajectory
       const last = pts[pts.length - 1];
       ctx.beginPath();
-      ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+      ctx.arc(last.x, last.y, 4.8, 0, Math.PI * 2);
       ctx.fillStyle = '#FFD45C';
       ctx.fill();
+
+      // 3. High-Contrast Floating Launch Degree Pill Badge (e.g. 64°)
+      const deg = this.getLaunchDegrees();
+      const pillW = 52;
+      const pillH = 24;
+      const offsetSide = this.aimAngle > -Math.PI / 2 ? -64 : 64;
+      const pillX = Math.max(
+        this.padX + 6,
+        Math.min(this.width - this.padX - pillW - 6, this.launchX + offsetSide - pillW / 2)
+      );
+      const pillY = this.floorY - 58;
+
+      drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 12);
+      ctx.fillStyle = isDark ? 'rgba(13, 21, 38, 0.92)' : 'rgba(24, 34, 52, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#43E6BA';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#43E6BA';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${deg}°`, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+      ctx.textBaseline = 'alphabetic';
+
       ctx.restore();
     }
 
@@ -1096,19 +1366,65 @@ export class ZenPhysicsEngine {
       ctx.restore();
     }
 
+    // Live Arcade Combo Badge during active hit chains
+    if (this.phase === 'firing' && this.combo >= 6) {
+      ctx.save();
+      const pulse = 1 + Math.sin(performance.now() * 0.015) * 0.05;
+      ctx.translate(this.width / 2, this.topOffset + 22);
+      ctx.scale(pulse, pulse);
+      drawRoundedRect(ctx, -64, -14, 128, 28, 14);
+      ctx.fillStyle = 'rgba(13, 21, 38, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = this.combo >= 20 ? '#FFD45C' : '#43E6BA';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = this.combo >= 20 ? '#FFD45C' : '#43E6BA';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`COMBO ×${this.combo}`, 0, 1);
+      ctx.restore();
+    }
+
+    // Subtle Energy Screen Flash on Abilities & Boss Defeat
+    if (this.screenFlash.alpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = this.screenFlash.alpha;
+      ctx.fillStyle = this.screenFlash.color;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
-  renderBrick(ctx, ent, r, isDark) {
-    const pal = getBrickPalette(ent.hp, ent.kind === 'boss');
+  renderBrick(ctx, ent, r, isDark, enableShadows = true) {
+    const isBoss = ent.kind === 'boss';
+    const pal = getBrickPalette(ent.hp, isBoss);
     const grad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
     grad.addColorStop(0, pal.top);
     grad.addColorStop(1, pal.bottom);
 
     ctx.save();
-    ctx.shadowColor = isDark ? 'rgba(6, 10, 22, 0.45)' : 'rgba(24, 34, 52, 0.18)';
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 3;
+
+    // Boss Rage Aura & Hit Recoil Wobble
+    if (isBoss) {
+      const hpRatio = Math.max(0, ent.hp / ent.maxHp);
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * (hpRatio < 0.35 ? 0.014 : 0.006));
+      if (ent.hitFlash > 0.1) {
+        const wob = ent.hitFlash * 2.5;
+        ctx.translate((Math.random() - 0.5) * wob, (Math.random() - 0.5) * wob);
+      }
+      if (enableShadows) {
+        ctx.shadowColor = hpRatio < 0.35 ? `rgba(255, 115, 155, ${0.5 + pulse * 0.35})` : `rgba(192, 114, 255, ${0.4 + pulse * 0.3})`;
+        ctx.shadowBlur = 16 + pulse * 10;
+        ctx.shadowOffsetY = 2;
+      }
+    } else if (enableShadows) {
+      ctx.shadowColor = isDark ? 'rgba(6, 10, 22, 0.45)' : 'rgba(24, 34, 52, 0.18)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+    }
 
     if (ent.kind.startsWith('tri_')) {
       ctx.beginPath();

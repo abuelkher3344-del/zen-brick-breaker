@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Home,
   Grid,
@@ -9,7 +9,7 @@ import {
   Moon,
   Volume2,
   VolumeX,
-  Vibrate,
+  Settings,
   Globe,
 } from 'lucide-react';
 import { GameProvider, useGame } from './context/GameContext';
@@ -20,6 +20,8 @@ import BallShopView from './components/BallShopView';
 import StoreVipView from './components/StoreVipView';
 import DailySpinView from './components/DailySpinView';
 import RewardedAdModal from './components/RewardedAdModal';
+import SettingsModal from './components/SettingsModal';
+import { soundEngine } from './services/soundEngine';
 
 function GameShell() {
   const {
@@ -30,11 +32,20 @@ function GameShell() {
     toggleTheme,
     toggleLang,
     toggleSound,
-    toggleHaptics,
+    setSettingsOpen,
     toast,
   } = useGame();
 
   const isDark = save.theme === 'dark';
+
+  // Unlock Web Audio & Ambient Music gracefully on first player tap
+  useEffect(() => {
+    const unlock = () => {
+      soundEngine.ensureContext();
+    };
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
 
   return (
     <div
@@ -47,7 +58,7 @@ function GameShell() {
           isDark ? 'bg-[#1B2438]' : 'bg-[#FAF7F0]'
         }`}
       >
-        {/* Crisp High-Contrast Top Currency & Settings Bar */}
+        {/* Crisp High-Contrast Top Currency & Pro Settings Bar */}
         {screen !== 'play' && (
           <header
             className={`px-3.5 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${
@@ -80,20 +91,19 @@ function GameShell() {
                 onClick={toggleSound}
                 className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title="Sound"
+                aria-label="Sound"
               >
-                {save.soundEnabled ? <Volume2 className="w-4 h-4 text-[#43E6BA]" /> : <VolumeX className="w-4 h-4 opacity-50" />}
-              </button>
-              <button
-                onClick={toggleHaptics}
-                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
-                title="Vibration"
-              >
-                <Vibrate className={`w-4 h-4 ${save.hapticsEnabled ? 'text-[#FFAC63]' : 'opacity-45'}`} />
+                {save.soundEnabled && (save.sfxVolume ?? 0.85) > 0 ? (
+                  <Volume2 className="w-4 h-4 text-[#43E6BA]" />
+                ) : (
+                  <VolumeX className="w-4 h-4 opacity-50" />
+                )}
               </button>
               <button
                 onClick={toggleTheme}
                 className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title={isDark ? t.cozyLight : t.cozyDark}
+                aria-label="Theme"
               >
                 {isDark ? <Sun className="w-4 h-4 text-[#FFD45C]" /> : <Moon className="w-4 h-4 text-[#6F54E8]" />}
               </button>
@@ -102,9 +112,19 @@ function GameShell() {
                 className={`px-2.5 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1 ${
                   isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'
                 }`}
+                aria-label="Language"
               >
                 <Globe className="w-3.5 h-3.5 text-[#43E6BA]" />
                 <span>{save.lang === 'ar' ? 'EN' : 'ع'}</span>
+              </button>
+              <button
+                id="open-settings-btn"
+                onClick={() => setSettingsOpen(true)}
+                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15 text-[#FFAC63]' : 'bg-white border-slate-300 text-slate-700'} active:scale-95 transition`}
+                title={t.settings}
+                aria-label={t.settings}
+              >
+                <Settings className="w-4 h-4" />
               </button>
             </div>
           </header>
@@ -150,7 +170,10 @@ function GameShell() {
           </nav>
         )}
 
-        {/* Interactive Rewarded Ad Modal */}
+        {/* Pro Settings Modal */}
+        <SettingsModal />
+
+        {/* Full-Screen 15s Mandatory Rewarded Video Ad Player */}
         <RewardedAdModal />
 
         {/* Crisp Toast Notification */}

@@ -141,9 +141,9 @@ export default function HomeHub() {
             <PlayCircle className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm font-black">{isAr ? 'مكافأة إعلان مجانية فورية 🎬' : 'Instant Free Ad Reward 🎬'}</div>
+            <div className="text-sm font-black">{isAr ? 'شاهد إعلاناً واحصل على هدية 🎬' : 'Watch Rewarded Ad for Gift 🎬'}</div>
             <div className="text-xs font-bold opacity-85 mt-0.5">
-              {isAr ? '+300 عملة + 10 جواهر + 1 أداة ليزر' : '+300 Coins + 10 Gems + 1 Cross Laser'}
+              {isAr ? '+300 عملة + 10 جواهر + 1 أداة ليزر (15 ثانية)' : '+300 Coins + 10 Gems + 1 Cross Laser (15s)'}
             </div>
           </div>
         </div>

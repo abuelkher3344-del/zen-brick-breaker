@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Sparkles,
   PlayCircle,
+  Settings,
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { ZenPhysicsEngine } from '../engine/physicsEngine';
@@ -41,7 +42,7 @@ export default function GamePlayView() {
     watchRewardedAd,
     spendGemsForRevive,
     toggleSound,
-    toggleTheme,
+    setSettingsOpen,
     showToast,
   } = useGame();
 
@@ -60,7 +61,10 @@ export default function GamePlayView() {
     bossHp: 0,
     bossMaxHp: 0,
     wave: 1,
+    combo: 0,
+    aimDegrees: null,
   });
+  const [bossBannerVisible, setBossBannerVisible] = useState(false);
   const [victoryInfo, setVictoryInfo] = useState(null);
   const [adDoubledVictory, setAdDoubledVictory] = useState(false);
   const [gameOverInfo, setGameOverInfo] = useState(null);
@@ -78,6 +82,9 @@ export default function GamePlayView() {
       skin: activeSkin,
       ballDamage: effectiveBallDamage,
       starterBalls: effectiveStarterBalls,
+      aimSensitivity: save.aimSensitivity || 'precise',
+      aimControlMode: save.aimControlMode || 'hybrid',
+      graphicsQuality: save.graphicsQuality || 'high',
       onHudUpdate: (next) => setHud(next),
       onBrickDestroyed: (count) => incrementMission('m_bricks', count),
       onCoinsPicked: (amt) => addCurrency(amt, 0),
@@ -92,10 +99,20 @@ export default function GamePlayView() {
     });
 
     engineRef.current = engine;
+    const isBoss = playConfig.mode === 'stage' && playConfig.stageNum % 10 === 0;
+    let bossTimer = null;
+    if (isBoss) {
+      setBossBannerVisible(true);
+      bossTimer = setTimeout(() => setBossBannerVisible(false), 2300);
+    } else {
+      setBossBannerVisible(false);
+    }
+
     const onResize = () => engine.resize();
     window.addEventListener('resize', onResize);
 
     return () => {
+      if (bossTimer) clearTimeout(bossTimer);
       window.removeEventListener('resize', onResize);
       engine.destroy();
       engineRef.current = null;
@@ -108,8 +125,11 @@ export default function GamePlayView() {
       theme: save.theme,
       skin: activeSkin,
       ballDamage: effectiveBallDamage,
+      aimSensitivity: save.aimSensitivity || 'precise',
+      aimControlMode: save.aimControlMode || 'hybrid',
+      graphicsQuality: save.graphicsQuality || 'high',
     });
-  }, [save.theme, activeSkin, effectiveBallDamage]);
+  }, [save.theme, activeSkin, effectiveBallDamage, save.aimSensitivity, save.aimControlMode, save.graphicsQuality]);
 
   const handleBooster = (key, labelAr, labelEn) => {
     const engine = engineRef.current;
@@ -241,18 +261,23 @@ export default function GamePlayView() {
               <span>2×</span>
             </button>
             <button
-              onClick={toggleTheme}
-              className={`p-2 rounded-2xl border ${cardBg} active:scale-95 transition`}
-              aria-label="Theme"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-[#FFD45C]" /> : <Moon className="w-4 h-4 text-[#6F54E8]" />}
-            </button>
-            <button
               onClick={toggleSound}
               className={`p-2 rounded-2xl border ${cardBg} active:scale-95 transition`}
               aria-label="Sound"
             >
-              {save.soundEnabled ? <Volume2 className="w-4 h-4 text-[#43E6BA]" /> : <VolumeX className="w-4 h-4 opacity-50" />}
+              {save.soundEnabled && (save.sfxVolume ?? 0.85) > 0 ? (
+                <Volume2 className="w-4 h-4 text-[#43E6BA]" />
+              ) : (
+                <VolumeX className="w-4 h-4 opacity-50" />
+              )}
+            </button>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className={`p-2 rounded-2xl border ${cardBg} active:scale-95 transition`}
+              aria-label={t.settings}
+              title={t.settings}
+            >
+              <Settings className="w-4 h-4 text-[#FFAC63]" />
             </button>
           </div>
         </div>
@@ -271,6 +296,16 @@ export default function GamePlayView() {
           onPointerUp={() => engineRef.current?.handlePointerUp()}
           onPointerCancel={() => engineRef.current?.handlePointerUp()}
         />
+
+        {/* Boss Entrance Warning Banner */}
+        {bossBannerVisible && (
+          <div className="pointer-events-none absolute top-4 inset-x-4 z-20 flex justify-center animate-gentle-pop">
+            <div className="px-5 py-2.5 rounded-2xl bg-gradient-to-l from-[#7C3AED]/95 via-[#BE185D]/95 to-[#D97706]/95 border-2 border-[#FFD45C] text-white font-black text-sm shadow-2xl flex items-center gap-2">
+              <Crown className="w-5 h-5 text-[#FFD45C]" />
+              <span>{isAr ? `⚠️ تحدي الزعيم — المرحلة ${playConfig.stageNum}` : `⚠️ BOSS BATTLE — STAGE ${playConfig.stageNum}`}</span>
+            </div>
+          </div>
+        )}
 
         {/* Readable Aim Hint before first shot */}
         {hud.phase === 'aiming' && hud.score === 0 && (

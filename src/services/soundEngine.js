@@ -1,91 +1,517 @@
-// Soothing Web Audio API Pentatonic Marimba / Kalimba Engine (Eye & Ear Friendly)
+// BreakerHeroBall-Grade Web Audio API Arcade Synthesizer
+// Features: Crisp Rapid Ball Launch Pops, 16-Step Harmonic Combo Pitch Escalation,
+// Multi-Layered Shatter Explosions, Sci-Fi Laser Blasts, Lucky Wheel Peg Ticks,
+// Separate SFX & Cozy Ambient Music Channels, and 4-Level Haptic Feedback.
 
-const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
+const COMBO_SCALE = [
+  523.25, // C5
+  587.33, // D5
+  659.25, // E5
+  783.99, // G5
+  880.0,  // A5
+  987.77, // B5
+  1046.5, // C6
+  1174.66,// D6
+  1318.51,// E6
+  1479.98,// F#6
+  1567.98,// G6
+  1760.0, // A6
+  1975.53,// B6
+  2093.0, // C7
+];
+
+const AMBIENT_CHORDS = [
+  [261.63, 329.63, 392.0, 493.88], // Cmaj7
+  [220.0, 261.63, 329.63, 392.0],  // Am7
+  [174.61, 220.0, 261.63, 329.63], // Fmaj7
+  [196.0, 246.94, 293.66, 392.0],  // G6
+];
+
+const HAPTIC_MULT = {
+  off: 0,
+  light: 0.5,
+  medium: 1.0,
+  strong: 1.85,
+};
 
 class ZenSoundEngine {
   constructor() {
     this.ctx = null;
+    this.noiseBuffer = null;
     this.soundEnabled = true;
-    this.hapticsEnabled = true;
+    this.sfxVolume = 0.85;
+    this.musicVolume = 0.35;
+    this.hapticStrength = 'medium'; // off | light | medium | strong
+
     this.lastHitTime = 0;
+    this.lastLaunchTime = 0;
+    this.lastWallTime = 0;
+    this.lastBreakTime = 0;
+
+    this.musicTimer = null;
+    this.musicStep = 0;
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.stopMusic();
+        else this.syncMusic();
+      });
+    }
+  }
+
+  configure({ soundEnabled, sfxVolume, musicVolume, hapticStrength }) {
+    if (typeof soundEnabled === 'boolean') this.soundEnabled = soundEnabled;
+    if (typeof sfxVolume === 'number') this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
+    if (typeof musicVolume === 'number') this.musicVolume = Math.max(0, Math.min(1, musicVolume));
+    if (hapticStrength && HAPTIC_MULT[hapticStrength] !== undefined) {
+      this.hapticStrength = hapticStrength;
+    }
+    this.syncMusic();
   }
 
   ensureContext() {
-    if (!this.soundEnabled) return null;
-    if (!this.ctx && typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return null;
+    if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+        this.createNoiseBuffer();
+      }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    this.syncMusic();
     return this.ctx;
   }
 
+  createNoiseBuffer() {
+    if (!this.ctx) return;
+    const len = Math.floor(this.ctx.sampleRate * 0.35);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buf;
+  }
+
+  getSfxGain(base = 1) {
+    if (!this.soundEnabled || this.sfxVolume <= 0.001) return 0;
+    return base * this.sfxVolume;
+  }
+
   vibrate(pattern = 10) {
-    if (this.hapticsEnabled && typeof navigator !== 'undefined' && navigator.vibrate) {
-      try {
-        navigator.vibrate(pattern);
-      } catch {}
+    const mult = HAPTIC_MULT[this.hapticStrength] ?? 1;
+    if (mult <= 0 || typeof navigator === 'undefined' || !navigator.vibrate) return;
+    try {
+      const scaled = Array.isArray(pattern)
+        ? pattern.map((v) => Math.max(4, Math.round(v * mult)))
+        : Math.max(4, Math.round(pattern * mult));
+      navigator.vibrate(scaled);
+    } catch {}
+  }
+
+  // Soft Cozy Ambient Background Chime Loop (Independent Music Channel)
+  syncMusic() {
+    const shouldPlay =
+      this.soundEnabled &&
+      this.musicVolume > 0.01 &&
+      this.ctx &&
+      this.ctx.state === 'running' &&
+      (typeof document === 'undefined' || !document.hidden);
+
+    if (!shouldPlay) {
+      this.stopMusic();
+      return;
+    }
+    if (this.musicTimer) return;
+
+    this.musicTimer = setInterval(() => {
+      if (!this.soundEnabled || this.musicVolume <= 0.01 || !this.ctx || this.ctx.state !== 'running') {
+        this.stopMusic();
+        return;
+      }
+      const chord = AMBIENT_CHORDS[Math.floor(this.musicStep / 4) % AMBIENT_CHORDS.length];
+      const note = chord[this.musicStep % chord.length];
+      this.playMusicPadNote(note, 0.95, 0.042 * this.musicVolume);
+      if (this.musicStep % 4 === 0) {
+        this.playMusicPadNote(chord[0] * 0.5, 1.5, 0.035 * this.musicVolume);
+      }
+      this.musicStep += 1;
+    }, 640);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
     }
   }
 
-  playTone(freq, duration = 0.09, volume = 0.07, type = 'sine') {
+  playMusicPadNote(freq, duration, volume) {
+    if (!this.ctx || volume <= 0.0005) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0005, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  // 1. BreakerHeroBall-style crisp rapid soft launch pop for every ball fired
+  playBallLaunch(ballIdx = 0) {
+    const vol = this.getSfxGain(0.075);
+    if (!vol) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastLaunchTime < 28) return;
+    this.lastLaunchTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const pitchJitter = 1 + ((ballIdx % 5) - 2) * 0.022;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340 * pitchJitter, now);
+    osc.frequency.exponentialRampToValueAtTime(780 * pitchJitter, now + 0.032);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.042);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.048);
+  }
+
+  // 2. Subtle crisp rim bounce on walls
+  playWallBounce() {
+    const vol = this.getSfxGain(0.032);
+    if (!vol) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastWallTime < 35) return;
+    this.lastWallTime = nowMs;
+
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.028);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + duration + 0.01);
+    osc.stop(now + 0.038);
   }
 
+  // 3. Rhythmic Melodic Combo Pitch Escalation on Brick Hit
   playBrickHit(combo = 0) {
-    const now = performance.now();
-    if (now - this.lastHitTime < 26) return; // Gentle rate limit when 100+ balls hit simultaneously
-    this.lastHitTime = now;
-    const note = PENTATONIC_FREQS[combo % PENTATONIC_FREQS.length];
-    this.playTone(note, 0.085, 0.055, 'triangle');
+    const vol = this.getSfxGain(0.08);
+    if (!vol) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastHitTime < 22) return;
+    this.lastHitTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const idx = Math.min(COMBO_SCALE.length - 1, Math.floor(combo / 2));
+    const freq = COMBO_SCALE[idx];
+
+    const osc = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const overGain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + 0.055);
+
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(freq * 2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+
+    overGain.gain.setValueAtTime(0.0005, now);
+    overGain.gain.exponentialRampToValueAtTime(vol * (combo > 8 ? 0.38 : 0.18), now + 0.004);
+    overGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.05);
+
+    osc.connect(gain);
+    overtone.connect(overGain);
+    gain.connect(ctx.destination);
+    overGain.connect(ctx.destination);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + 0.082);
+    overtone.stop(now + 0.055);
   }
 
-  playBrickBreak(combo = 0) {
-    const note = PENTATONIC_FREQS[(combo + 2) % PENTATONIC_FREQS.length];
-    this.playTone(note, 0.13, 0.075, 'sine');
-    this.vibrate(8);
+  // 4. Punchy Multi-Layered Brick Shatter (Sub-Thump + Crisp Noise Crack + Bright Pop)
+  playBrickBreak(combo = 0, isBoss = false) {
+    const vol = this.getSfxGain(isBoss ? 0.19 : 0.115);
+    if (!vol) return;
+    const nowMs = performance.now();
+    if (!isBoss && nowMs - this.lastBreakTime < 28) return;
+    this.lastBreakTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Layer A: Sub-bass punch
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(isBoss ? 140 : 175, now);
+    sub.frequency.exponentialRampToValueAtTime(isBoss ? 36 : 56, now + (isBoss ? 0.28 : 0.1));
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.exponentialRampToValueAtTime(vol * 1.15, now + 0.006);
+    subGain.gain.exponentialRampToValueAtTime(0.0008, now + (isBoss ? 0.32 : 0.12));
+    sub.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + (isBoss ? 0.34 : 0.13));
+
+    // Layer B: Filtered shatter crack noise
+    if (this.noiseBuffer) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(isBoss ? 900 : 1850, now);
+      filter.Q.setValueAtTime(1.4, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.exponentialRampToValueAtTime(vol * 0.85, now + 0.005);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, now + (isBoss ? 0.26 : 0.09));
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + (isBoss ? 0.28 : 0.1));
+    }
+
+    // Layer C: Sparkling harmonic chime
+    const note = COMBO_SCALE[Math.min(COMBO_SCALE.length - 1, Math.floor(combo / 2) + 2)];
+    const pop = ctx.createOscillator();
+    const popGain = ctx.createGain();
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(note, now);
+    pop.frequency.exponentialRampToValueAtTime(note * 1.25, now + 0.08);
+    popGain.gain.setValueAtTime(0.001, now);
+    popGain.gain.exponentialRampToValueAtTime(vol * 0.72, now + 0.006);
+    popGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+    pop.connect(popGain);
+    popGain.connect(ctx.destination);
+    pop.start(now);
+    pop.stop(now + 0.14);
+
+    if (isBoss) {
+      this.vibrate([35, 25, 50]);
+    } else {
+      this.vibrate(9);
+    }
+  }
+
+  // 5. Sci-Fi Laser Explosion & Cross Beam Blast
+  playLaserBlast() {
+    const vol = this.getSfxGain(0.14);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1280, now);
+    osc.frequency.exponentialRampToValueAtTime(165, now + 0.28);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2800, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.28);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.3);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+
+    if (this.noiseBuffer) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(vol * 0.55, now);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+      noise.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.24);
+    }
+    this.vibrate([18, 16, 26]);
+  }
+
+  // 6. Row Clear / Shockwave Booster Blast
+  playBooster() {
+    const vol = this.getSfxGain(0.13);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const notes = [440, 659.25, 880, 1174.66];
+    notes.forEach((f, idx) => {
+      const start = ctx.currentTime + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol * 0.75, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.18);
+    });
+    this.vibrate([16, 20, 18]);
   }
 
   playPickup() {
-    this.playTone(783.99, 0.09, 0.06, 'sine');
-    setTimeout(() => this.playTone(1046.5, 0.12, 0.06, 'sine'), 55);
-    this.vibrate(12);
+    const vol = this.getSfxGain(0.095);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [880, 1318.51].forEach((freq, idx) => {
+      const start = ctx.currentTime + idx * 0.05;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.12);
+    });
+    this.vibrate(10);
   }
 
-  playBooster() {
-    this.playTone(440, 0.12, 0.08, 'triangle');
-    setTimeout(() => this.playTone(659.25, 0.14, 0.08, 'triangle'), 70);
-    setTimeout(() => this.playTone(880, 0.18, 0.07, 'sine'), 140);
-    this.vibrate([15, 25, 15]);
+  // 7. Lucky Wheel Peg Click
+  playWheelTick() {
+    const vol = this.getSfxGain(0.09);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1020, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.025);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.03);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.035);
+    this.vibrate(5);
+  }
+
+  // 8. Boss Entrance Alert
+  playBossAlert() {
+    const vol = this.getSfxGain(0.13);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [196, 233.08, 293.66].forEach((freq, i) => {
+      const start = ctx.currentTime + i * 0.12;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(750, start);
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol * 0.7, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.24);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.26);
+    });
+    this.vibrate([25, 30, 35]);
   }
 
   playVictory() {
-    const chord = [523.25, 659.25, 783.99, 1046.5];
+    const vol = this.getSfxGain(0.12);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     chord.forEach((f, idx) => {
-      setTimeout(() => this.playTone(f, 0.28, 0.07, 'sine'), idx * 85);
+      const start = ctx.currentTime + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === chord.length - 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.34);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.36);
     });
-    this.vibrate([20, 35, 30]);
+    this.vibrate([22, 30, 35]);
   }
 
   playGameOver() {
-    this.playTone(392, 0.22, 0.07, 'triangle');
-    setTimeout(() => this.playTone(329.63, 0.28, 0.07, 'triangle'), 160);
-    this.vibrate(40);
+    const vol = this.getSfxGain(0.11);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [392, 349.23, 293.66].forEach((f, idx) => {
+      const start = ctx.currentTime + idx * 0.14;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.26);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.28);
+    });
+    this.vibrate(42);
   }
 }
 

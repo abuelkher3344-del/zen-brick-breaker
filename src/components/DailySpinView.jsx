@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
-import { Disc, Gift, PlayCircle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Disc, Gift, PlayCircle, Sparkles } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { SPIN_REWARDS, getTodayDateKey } from '../data/gameCatalog';
+import { MONETIZATION_CONFIG } from '../monetization-config';
+import { soundEngine } from '../services/soundEngine';
 
 export default function DailySpinView() {
   const { save, t, grantSpinReward, claimDailyLoginChest, watchRewardedAd, showToast } = useGame();
@@ -9,12 +11,34 @@ export default function DailySpinView() {
   const isAr = save.lang === 'ar';
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [lastWon, setLastWon] = useState(null);
+  const tickTimersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      tickTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
 
   const today = getTodayDateKey();
   const maxFreeSpins = save.vip ? 2 : 1;
   const usedFree = save.lastSpinDate === today ? save.spinsUsedToday : 0;
   const hasFreeSpin = usedFree < maxFreeSpins;
   const dailyChestAvailable = save.lastLoginDate !== today;
+
+  const scheduleWheelTicks = () => {
+    tickTimersRef.current.forEach(clearTimeout);
+    tickTimersRef.current = [];
+    // Realistic decelerating peg clicks over the 3.8s spin duration
+    const tickDelays = [
+      70, 145, 225, 310, 400, 495, 600, 715, 840, 975, 1125,
+      1290, 1475, 1680, 1910, 2170, 2460, 2790, 3160, 3550,
+    ];
+    tickDelays.forEach((ms) => {
+      const id = setTimeout(() => soundEngine.playWheelTick(), ms);
+      tickTimersRef.current.push(id);
+    });
+  };
 
   const triggerWheelSpin = (freeSpin) => {
     const idx = Math.floor(Math.random() * SPIN_REWARDS.length);
@@ -23,13 +47,17 @@ export default function DailySpinView() {
     const extraTurns = 360 * 5;
     const nextRot = rotation - (rotation % 360) + extraTurns + targetOffset;
 
+    soundEngine.ensureContext();
+    setLastWon(null);
     setSpinning(true);
     setRotation(nextRot);
+    scheduleWheelTicks();
 
     setTimeout(() => {
       setSpinning(false);
+      setLastWon(SPIN_REWARDS[idx]);
       grantSpinReward(SPIN_REWARDS[idx], freeSpin);
-    }, 3600);
+    }, 3850);
   };
 
   const handleSpin = () => {
@@ -44,22 +72,27 @@ export default function DailySpinView() {
   const handleAdSpin = () => {
     if (spinning) return;
     watchRewardedAd({
-      placement: 'daily_spin_bonus',
-      labelAr: 'لفة إضافية مجانية في عجلة الحظ!',
-      labelEn: 'Free Bonus Spin on the Daily Wheel!',
+      placement: MONETIZATION_CONFIG.adMob.placements.dailySpinBonus,
+      labelAr: 'لفة إضافية مجانية في عجلة الحظ الدائرية!',
+      labelEn: 'Free Bonus Spin on the Lucky Wheel!',
       onReward: () => triggerWheelSpin(true),
     });
   };
 
   const cardClass = isDark ? 'cozy-card-dark text-white' : 'cozy-card-light text-[#182234]';
   const n = SPIN_REWARDS.length;
+  const cx = 170;
+  const cy = 170;
+  const outerR = 152;
+  const labelR = 104;
+  const spinTransition = spinning ? 'transform 3.8s cubic-bezier(0.14, 0.74, 0.12, 0.99)' : 'none';
 
   return (
     <div className="cozy-scroll flex-1 px-4 py-4 space-y-4 pb-24">
       <div className="text-center">
         <h2 className="text-xl font-black flex items-center justify-center gap-2">
-          <Disc className="w-6 h-6 text-[#A88FFF]" />
-          {isAr ? 'عجلة الحظ اليومية والصناديق' : 'Daily Spin Wheel & Chests'}
+          <Disc className="w-6 h-6 text-[#FFD45C]" />
+          {isAr ? 'عجلة الحظ اليومية والصناديق' : 'Daily Lucky Wheel & Chests'}
         </h2>
         <p className="text-sm font-bold opacity-80 mt-0.5">
           {isAr
@@ -68,57 +101,188 @@ export default function DailySpinView() {
         </p>
       </div>
 
-      {/* Animated Crisp Pastel Wheel */}
-      <div className={`rounded-3xl p-5 border flex flex-col items-center space-y-4 ${cardClass}`}>
-        <div className="relative w-64 h-64 flex items-center justify-center">
-          <div className="absolute -top-2 z-20 w-0 h-0 border-l-[11px] border-r-[11px] border-t-[20px] border-l-transparent border-r-transparent border-t-[#FFD45C] drop-shadow" />
+      {/* High-Contrast Luxury Readable Circular Lucky Wheel */}
+      <div className={`rounded-3xl p-4 sm:p-5 border flex flex-col items-center space-y-4 ${cardClass}`}>
+        <div className="relative w-[308px] h-[308px] sm:w-[324px] sm:h-[324px] flex items-center justify-center">
+          {/* Prominent Golden Pointer Arrow at Top */}
+          <div className="absolute -top-2.5 z-20 flex flex-col items-center drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)]">
+            <svg width="36" height="34" viewBox="0 0 36 34">
+              <polygon
+                points="18,32 3,4 33,4"
+                fill="#FFD45C"
+                stroke="#111827"
+                strokeWidth="3.2"
+                strokeLinejoin="round"
+              />
+              <circle cx="18" cy="11" r="4" fill="#FFFFFF" />
+            </svg>
+          </div>
+
+          {/* Outer Ambient Halo */}
+          <div className="absolute inset-1 rounded-full bg-gradient-to-tr from-[#FFD45C]/30 via-[#43E6BA]/20 to-[#A88FFF]/30 blur-md pointer-events-none" />
 
           <svg
-            viewBox="0 0 240 240"
-            className="w-60 h-60 drop-shadow-xl"
+            id="lucky-wheel-svg"
+            viewBox="0 0 340 340"
+            className="w-full h-full drop-shadow-2xl relative z-10"
             style={{
               transform: `rotate(${rotation}deg)`,
-              transition: spinning ? 'transform 3.5s cubic-bezier(0.15, 0.72, 0.14, 0.99)' : 'none',
+              transition: spinTransition,
             }}
           >
+            <defs>
+              <linearGradient id="wheelGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFE58F" />
+                <stop offset="50%" stopColor="#F59E0B" />
+                <stop offset="100%" stopColor="#FDE68A" />
+              </linearGradient>
+              <radialGradient id="wheelHubGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#2B3D60" />
+                <stop offset="100%" stopColor="#0E1729" />
+              </radialGradient>
+            </defs>
+
+            {/* Outer Metallic Gold Rim */}
+            <circle cx={cx} cy={cy} r="165" fill="url(#wheelGoldRim)" stroke="#111827" strokeWidth="3" />
+            <circle cx={cx} cy={cy} r="154" fill="#111827" />
+
+            {/* 16 Alternating Luminous Rim Bulbs */}
+            {Array.from({ length: 16 }).map((_, idx) => {
+              const ang = (idx * 360) / 16 - 90;
+              const rad = (ang * Math.PI) / 180;
+              const bx = cx + 159.5 * Math.cos(rad);
+              const by = cy + 159.5 * Math.sin(rad);
+              return (
+                <circle
+                  key={idx}
+                  cx={bx}
+                  cy={by}
+                  r={idx % 2 === 0 ? 4.2 : 3.2}
+                  fill={idx % 2 === 0 ? '#FFFFFF' : '#43E6BA'}
+                  stroke="#0B1220"
+                  strokeWidth="1"
+                />
+              );
+            })}
+
+            {/* 8 High-Contrast Slices with Upright, Giant, Crystal-Clear Icons & Bold Numbers */}
             {SPIN_REWARDS.map((seg, i) => {
               const startAng = (i * 360) / n - 90;
               const endAng = ((i + 1) * 360) / n - 90;
               const rad1 = (startAng * Math.PI) / 180;
               const rad2 = (endAng * Math.PI) / 180;
-              const x1 = 120 + 112 * Math.cos(rad1);
-              const y1 = 120 + 112 * Math.sin(rad1);
-              const x2 = 120 + 112 * Math.cos(rad2);
-              const y2 = 120 + 112 * Math.sin(rad2);
+              const x1 = cx + outerR * Math.cos(rad1);
+              const y1 = cy + outerR * Math.sin(rad1);
+              const x2 = cx + outerR * Math.cos(rad2);
+              const y2 = cy + outerR * Math.sin(rad2);
+
               const midAng = (startAng + endAng) / 2;
               const midRad = (midAng * Math.PI) / 180;
-              const tx = 120 + 70 * Math.cos(midRad);
-              const ty = 120 + 70 * Math.sin(midRad);
+              const tx = cx + labelR * Math.cos(midRad);
+              const ty = cy + labelR * Math.sin(midRad);
+              const shortLabel = isAr ? seg.shortAr : seg.shortEn;
 
               return (
                 <g key={seg.id}>
-                  <path d={`M120,120 L${x1},${y1} A112,112 0 0,1 ${x2},${y2} Z`} fill={seg.color} stroke="#1B2438" strokeWidth="2.5" />
-                  <text
-                    x={tx}
-                    y={ty}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill="#111827"
-                    fontSize="10.5"
-                    fontWeight="900"
-                    transform={`rotate(${midAng + 90} ${tx} ${ty})`}
+                  <path
+                    d={`M${cx},${cy} L${x1},${y1} A${outerR},${outerR} 0 0,1 ${x2},${y2} Z`}
+                    fill={seg.color}
+                    stroke="#FFFFFF"
+                    strokeWidth="3"
+                  />
+                  {/* Subtle inner bevel highlight */}
+                  <path
+                    d={`M${cx},${cy} L${x1},${y1} A${outerR},${outerR} 0 0,1 ${x2},${y2} Z`}
+                    fill="none"
+                    stroke="rgba(0,0,0,0.22)"
+                    strokeWidth="1"
+                  />
+
+                  {/* Upright Counter-Rotated High-Contrast Badge (Always Horizontal & Straight!) */}
+                  <g
+                    style={{
+                      transform: `rotate(${-rotation}deg)`,
+                      transformOrigin: `${tx}px ${ty}px`,
+                      transition: spinTransition,
+                    }}
                   >
-                    {isAr ? seg.labelAr : seg.labelEn}
-                  </text>
+                    {/* Crisp Large Emoji Icon */}
+                    <text
+                      x={tx}
+                      y={ty - 12}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fontSize="24"
+                      style={{ filter: 'drop-shadow(0px 2px 3px rgba(0,0,0,0.45))' }}
+                    >
+                      {seg.icon}
+                    </text>
+
+                    {/* High-Contrast Dark Badge Pill behind Text */}
+                    <rect
+                      x={tx - 29}
+                      y={ty + 2}
+                      width="58"
+                      height="24"
+                      rx="12"
+                      fill={seg.isJackpot ? '#1C1104' : 'rgba(11, 18, 34, 0.9)'}
+                      stroke={seg.isJackpot ? '#FFD45C' : 'rgba(255,255,255,0.65)'}
+                      strokeWidth={seg.isJackpot ? '2.2' : '1.5'}
+                    />
+
+                    {/* Giant Bold Number / Short Word */}
+                    <text
+                      x={tx}
+                      y={ty + 14.5}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fill={seg.isJackpot ? '#FFD45C' : '#FFFFFF'}
+                      fontSize="14.5"
+                      fontWeight="900"
+                      fontFamily='"Cairo", "Plus Jakarta Sans", sans-serif'
+                    >
+                      {shortLabel}
+                    </text>
+                  </g>
                 </g>
               );
             })}
-            <circle cx="120" cy="120" r="26" fill="#1B2438" stroke="#FFD45C" strokeWidth="3.5" />
-            <text x="120" y="125" textAnchor="middle" fill="#FFD45C" fontSize="13" fontWeight="900">
-              ZEN
-            </text>
+
+            {/* Center Metallic Hub */}
+            <circle cx={cx} cy={cy} r="36" fill="url(#wheelHubGrad)" stroke="#FFD45C" strokeWidth="4.5" />
+            <circle cx={cx} cy={cy} r="28" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
+            <g
+              style={{
+                transform: `rotate(${-rotation}deg)`,
+                transformOrigin: `${cx}px ${cy}px`,
+                transition: spinTransition,
+              }}
+            >
+              <text
+                x={cx}
+                y={cy + 1}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#FFD45C"
+                fontSize="16"
+                fontWeight="900"
+                fontFamily='"Plus Jakarta Sans", sans-serif'
+              >
+                ZEN
+              </text>
+            </g>
           </svg>
         </div>
+
+        {/* Last Won Highlight Strip */}
+        {lastWon && (
+          <div className="w-full px-4 py-2.5 rounded-2xl bg-[#FFD45C]/20 border border-[#FFD45C]/60 text-center flex items-center justify-center gap-2 animate-gentle-pop">
+            <Sparkles className="w-4 h-4 text-[#FFD45C]" />
+            <span className="text-sm font-black">
+              {isAr ? `ربحت: ${lastWon.icon} ${lastWon.labelAr}` : `Won: ${lastWon.icon} ${lastWon.labelEn}`}
+            </span>
+          </div>
+        )}
 
         <div className="w-full space-y-2.5">
           <button
