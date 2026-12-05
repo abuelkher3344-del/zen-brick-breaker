@@ -62,7 +62,7 @@ export default function GamePlayView() {
     bossMaxHp: 0,
     wave: 1,
     combo: 0,
-    aimDegrees: null,
+    isAiming: false,
   });
   const [bossBannerVisible, setBossBannerVisible] = useState(false);
   const [victoryInfo, setVictoryInfo] = useState(null);
@@ -289,7 +289,9 @@ export default function GamePlayView() {
           ref={canvasRef}
           className="game-canvas w-full h-full cursor-crosshair"
           onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture?.(e.pointerId);
+            try {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            } catch {}
             engineRef.current?.handlePointerDown(e.clientX, e.clientY);
           }}
           onPointerMove={(e) => engineRef.current?.handlePointerMove(e.clientX, e.clientY)}
@@ -307,8 +309,8 @@ export default function GamePlayView() {
           </div>
         )}
 
-        {/* Readable Aim Hint before first shot */}
-        {hud.phase === 'aiming' && hud.score === 0 && (
+        {/* Readable Aim Hint before player starts aiming */}
+        {hud.phase === 'aiming' && hud.score === 0 && !hud.isAiming && (
           <div className="pointer-events-none absolute bottom-12 inset-x-0 flex justify-center px-3">
             <span className={`px-4 py-2 rounded-full text-xs font-extrabold shadow-md backdrop-blur-sm ${isDark ? 'bg-[#24314B]/90 text-white border border-white/15' : 'bg-white/95 text-[#182234] border border-slate-200'}`}>
               ✨ {t.aimHint}

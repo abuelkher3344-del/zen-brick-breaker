@@ -341,6 +341,7 @@ export class ZenPhysicsEngine {
     this.dragCurY = this.dragStartY;
     this.usingSlingshot = this.aimControlMode === 'slingshot';
     this.updateAimFromClient(clientX, clientY, true);
+    this.emitHud();
   }
 
   handlePointerMove(clientX, clientY) {
@@ -354,6 +355,8 @@ export class ZenPhysicsEngine {
     this.usingSlingshot = false;
     if (this.hasValidAim) {
       this.fireVolley();
+    } else {
+      this.emitHud();
     }
   }
 
@@ -1003,6 +1006,8 @@ export class ZenPhysicsEngine {
       bossHp: boss ? boss.hp : 0,
       bossMaxHp: boss ? boss.maxHp : 0,
       wave: this.endlessWave - 1,
+      combo: this.combo,
+      isAiming: this.phase === 'aiming' && this.hasValidAim,
     });
   }
 
