@@ -1,0 +1,51 @@
+{
+  "id": "/zen-brick-breaker/",
+  "name": "Zen Brick Breaker — محطم الطوب الذكي",
+  "short_name": "محطم الطوب",
+  "description": "لعبة فيزياء وكور وتكسير طوب هادئة ومريحة للعين بسرعة 60FPS، أكثر من 150 مرحلة وزعماء وتحدٍ يومي ووضع لا نهائي ومتجر كور احترافي.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/zen-brick-breaker/",
+  "scope": "/zen-brick-breaker/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "theme_color": "#161B26",
+  "background_color": "#161B26",
+  "categories": ["games", "arcade", "puzzle", "casual"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "./icons/icon-48x48.png", "sizes": "48x48", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-72x72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-96x96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-128x128.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-144x144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-152x152.png", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-256x256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-384x384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "العب الآن (المراحل)",
+      "short_name": "العب",
+      "url": "/zen-brick-breaker/#play",
+      "icons": [{ "src": "./icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "التحدي اليومي",
+      "short_name": "التحدي اليومي",
+      "url": "/zen-brick-breaker/#daily",
+      "icons": [{ "src": "./icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "متجر الكور والذيول",
+      "short_name": "المتجر",
+      "url": "/zen-brick-breaker/#shop",
+      "icons": [{ "src": "./icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

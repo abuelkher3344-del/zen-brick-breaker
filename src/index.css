@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html[lang='ar'] body {
+    font-family: 'Cairo', 'Segoe UI', sans-serif;
+  }
+
+  html[lang='en'] body {
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  }
+}
+
+/* Portrait-locked smooth mobile shell */
+.game-canvas {
+  touch-action: none;
+  display: block;
+}
+
+.cozy-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cozy-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.cozy-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+.cozy-card-dark {
+  background: rgba(30, 37, 54, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cozy-card-light {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(35, 43, 59, 0.08);
+}
+
+@keyframes gentlePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-gentle-pop {
+  animation: gentlePop 0.22s ease-out both;
+}

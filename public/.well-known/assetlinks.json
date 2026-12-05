@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.abuelkher3344_del.zenbrickbreaker",
+      "sha256_cert_fingerprints": [
+        "0C:84:89:02:64:42:40:43:AD:38:DE:89:D7:07:B4:9E:E6:48:95:27:DC:29:07:C8:B0:D5:61:0A:16:60:6F:92"
+      ]
+    }
+  }
+]
