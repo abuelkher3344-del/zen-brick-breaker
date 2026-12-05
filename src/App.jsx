@@ -50,7 +50,7 @@ function GameShell() {
   return (
     <div
       className={`app-fullscreen-shell flex flex-col relative overflow-hidden transition-colors duration-300 ${
-        isDark ? 'bg-[#1B2438] text-white' : 'bg-[#FAF7F0] text-[#182234]'
+        isDark ? 'bg-[#141824] text-white' : 'bg-[#FAF7F0] text-[#182234]'
       }`}
     >
       <div className="w-full max-w-full flex-1 min-h-0 flex flex-col relative overflow-hidden">
@@ -58,7 +58,7 @@ function GameShell() {
         {screen !== 'play' && (
           <header
             className={`w-full px-3.5 sm:px-5 md:px-7 py-3 md:py-3.5 border-b flex items-center justify-between gap-2 shrink-0 ${
-              isDark ? 'bg-[#1B2438] border-white/10' : 'bg-[#FAF7F0] border-slate-300/70'
+              isDark ? 'bg-[#141824] border-white/10' : 'bg-[#FAF7F0] border-slate-300/70'
             }`}
           >
             <div className="flex items-center gap-2 md:gap-3">

@@ -80,6 +80,7 @@ export default function GamePlayView() {
       mode: playConfig.mode,
       stageNum: playConfig.stageNum,
       theme: save.theme,
+      lang: save.lang,
       skin: activeSkin,
       ballDamage: effectiveBallDamage,
       starterBalls: effectiveStarterBalls,
@@ -133,13 +134,14 @@ export default function GamePlayView() {
   useEffect(() => {
     engineRef.current?.updateExternalConfig({
       theme: save.theme,
+      lang: save.lang,
       skin: activeSkin,
       ballDamage: effectiveBallDamage,
       aimSensitivity: save.aimSensitivity || 'precise',
       aimControlMode: save.aimControlMode || 'hybrid',
       graphicsQuality: save.graphicsQuality || 'high',
     });
-  }, [save.theme, activeSkin, effectiveBallDamage, save.aimSensitivity, save.aimControlMode, save.graphicsQuality]);
+  }, [save.theme, save.lang, activeSkin, effectiveBallDamage, save.aimSensitivity, save.aimControlMode, save.graphicsQuality]);
 
   const handleBooster = (key, labelAr, labelEn) => {
     const engine = engineRef.current;

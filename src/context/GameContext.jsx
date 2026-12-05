@@ -19,8 +19,8 @@ function createDefaultSave() {
     coins: eco.coins, // 200 natural starting coins
     gems: eco.gems,   // 10 natural starting gems
     vip: false,       // Strictly locked until verified Google Play purchase
-    unlockedSkins: ['pearl'],
-    equippedSkin: 'pearl',
+    unlockedSkins: ['neon_green'],
+    equippedSkin: 'neon_green',
     ballPowerLevel: 1,
     starterBallsLevel: 1,
     maxUnlockedStage: 1,
@@ -58,6 +58,8 @@ function loadSave() {
     return {
       ...def,
       ...parsed,
+      unlockedSkins: Array.from(new Set(['neon_green', ...(parsed.unlockedSkins || [])])),
+      equippedSkin: parsed.equippedSkin === 'pearl' && (parsed.unlockedSkins || []).length <= 1 ? 'neon_green' : parsed.equippedSkin || 'neon_green',
       boosters: { ...def.boosters, ...(parsed.boosters || {}) },
       missionsDate: today,
       missions: missionsReset ? def.missions : parsed.missions || def.missions,

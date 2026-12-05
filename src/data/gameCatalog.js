@@ -4,7 +4,8 @@ import { MONETIZATION_CONFIG } from '../monetization-config';
 const { productIds } = MONETIZATION_CONFIG.googlePlayBilling;
 
 export const BALL_SKINS = [
-  { id: 'pearl', nameAr: 'لؤلؤة زين', nameEn: 'Classic Pearl', style: 'pearl', core: '#FFF7E8', edge: '#DEC5A0', trail: 'rgba(247, 226, 192, 0.42)', currency: 'coins', price: 0, bonusPower: 0 },
+  { id: 'neon_green', nameAr: 'النيون الأخضر المتوهج', nameEn: 'Neon Green Glow', style: 'neon_green', core: '#39FF88', edge: '#059648', trail: 'rgba(57, 255, 136, 0.58)', currency: 'coins', price: 0, bonusPower: 0 },
+  { id: 'pearl', nameAr: 'لؤلؤة زين', nameEn: 'Classic Pearl', style: 'pearl', core: '#FFF7E8', edge: '#DEC5A0', trail: 'rgba(247, 226, 192, 0.44)', currency: 'coins', price: 250, bonusPower: 0 },
   { id: 'wood', nameAr: 'خشب البلوط', nameEn: 'Warm Oak', style: 'wood', core: '#D4A373', edge: '#9C6B43', trail: 'rgba(212, 163, 115, 0.42)', currency: 'coins', price: 350, bonusPower: 0 },
   { id: 'jade', nameAr: 'اليشم الهادئ', nameEn: 'Sage Jade', style: 'jade', core: '#90DAC3', edge: '#4E9A84', trail: 'rgba(124, 203, 179, 0.44)', currency: 'coins', price: 500, bonusPower: 0 },
   { id: 'sakura', nameAr: 'زهرة الساكورا', nameEn: 'Sakura Petal', style: 'sakura', core: '#F4BAC7', edge: '#CE7F93', trail: 'rgba(244, 186, 199, 0.44)', currency: 'coins', price: 650, bonusPower: 0 },

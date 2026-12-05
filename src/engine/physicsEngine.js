@@ -1,19 +1,19 @@
 import { generateStageSpec } from '../data/gameCatalog';
 import { soundEngine } from '../services/soundEngine';
 
-// Brighter, Crisper, High-Contrast Jewel-Pastel Soft-3D Brick Palette (Vibrant yet Eye-Friendly)
+// Classic Neon Arcade Glossy 3D Brick Palette (Matches the Official 512x512 App Icon!)
 const BRICK_TIERS = [
-  { max: 6, top: '#43E6BA', bottom: '#17B88E', rim: '#A3F9E0', text: '#0B241D' }, // Vivid Mint Emerald
-  { max: 16, top: '#58C8FF', bottom: '#2090E2', rim: '#B4E6FF', text: '#0A1E33' }, // Crisp Azure Sky
-  { max: 32, top: '#A88FFF', bottom: '#7254EB', rim: '#D7CAFF', text: '#FFFFFF' }, // Luminous Iris Violet
-  { max: 60, top: '#FFAC63', bottom: '#E87328', rim: '#FFD7B2', text: '#261206' }, // Bright Tangerine Peach
-  { max: 100, top: '#FF739B', bottom: '#DF3D6E', rim: '#FFC0D3', text: '#FFFFFF' }, // Vibrant Coral Rose
-  { max: 180, top: '#FFD45C', bottom: '#E59C16', rim: '#FFF0B8', text: '#2A1B04' }, // Radiant Amber Gold
-  { max: Infinity, top: '#C072FF', bottom: '#8234DB', rim: '#E5C4FF', text: '#FFFFFF' }, // Royal Amethyst
+  { max: 6, top: '#5DFF7A', bottom: '#0FA958', rim: '#C8FFD4', glow: 'rgba(57, 255, 136, 0.52)', text: '#072613' },    // Luminous Neon Green
+  { max: 14, top: '#FFE854', bottom: '#E59A0B', rim: '#FEF9C3', glow: 'rgba(255, 217, 61, 0.50)', text: '#2B1602' },   // Golden Sunburst Yellow
+  { max: 28, top: '#FF922B', bottom: '#D94B0A', rim: '#FFE0BD', glow: 'rgba(255, 122, 47, 0.52)', text: '#FFFFFF' },   // Vibrant Neon Orange
+  { max: 55, top: '#FF4E88', bottom: '#BE185D', rim: '#FFC4D6', glow: 'rgba(255, 62, 138, 0.55)', text: '#FFFFFF' },   // Hot Neon Pink / Rose
+  { max: 100, top: '#B967FF', bottom: '#7E22CE', rim: '#E9D5FF', glow: 'rgba(180, 76, 255, 0.55)', text: '#FFFFFF' },  // Electric Neon Violet
+  { max: 180, top: '#38F9FF', bottom: '#0284C7', rim: '#CCFBF1', glow: 'rgba(56, 249, 255, 0.52)', text: '#062235' },  // Electric Arcade Cyan
+  { max: Infinity, top: '#EC4899', bottom: '#6D28D9', rim: '#FDE68A', glow: 'rgba(236, 72, 153, 0.60)', text: '#FFFFFF' }, // Royal Neon Magenta
 ];
 
 function getBrickPalette(hp, isBoss = false) {
-  if (isBoss) return { top: '#BF6FFF', bottom: '#7B2ED6', rim: '#FFE082', text: '#FFFFFF' };
+  if (isBoss) return { top: '#D946EF', bottom: '#6D28D9', rim: '#FFE854', glow: 'rgba(217, 70, 239, 0.65)', text: '#FFFFFF' };
   for (const t of BRICK_TIERS) {
     if (hp <= t.max) return t;
   }
@@ -37,15 +37,21 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 
 export function drawStyledBall(ctx, x, y, r, skin) {
   ctx.save();
-  const grad = ctx.createRadialGradient(x - r * 0.34, y - r * 0.34, r * 0.1, x, y, r);
+  const isNeonGreen = skin.style === 'neon_green';
+  const grad = ctx.createRadialGradient(x - r * 0.34, y - r * 0.34, r * 0.08, x, y, r);
   grad.addColorStop(0, '#FFFFFF');
-  grad.addColorStop(0.45, skin.core);
+  grad.addColorStop(isNeonGreen ? 0.32 : 0.45, isNeonGreen ? '#B8FFD6' : skin.core);
+  if (isNeonGreen) grad.addColorStop(0.68, '#2BFF88');
   grad.addColorStop(1, skin.edge);
 
-  // Subtle luminous halo for crisp visibility against board
+  // Vibrant radial glow halo for glowing Neon Green Hero Ball & all skins
+  const haloR = isNeonGreen ? r * 2.15 : r * 1.45;
+  const halo = ctx.createRadialGradient(x, y, r * 0.3, x, y, haloR);
+  halo.addColorStop(0, isNeonGreen ? 'rgba(57, 255, 136, 0.72)' : skin.trail);
+  halo.addColorStop(1, 'rgba(57, 255, 136, 0)');
   ctx.beginPath();
-  ctx.arc(x, y, r * 1.38, 0, Math.PI * 2);
-  ctx.fillStyle = skin.trail;
+  ctx.arc(x, y, haloR, 0, Math.PI * 2);
+  ctx.fillStyle = halo;
   ctx.fill();
 
   ctx.beginPath();
@@ -53,9 +59,9 @@ export function drawStyledBall(ctx, x, y, r, skin) {
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Crisp subtle edge ring
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-  ctx.lineWidth = 0.9;
+  // Crisp glowing edge ring
+  ctx.strokeStyle = isNeonGreen ? 'rgba(220, 255, 235, 0.92)' : 'rgba(255,255,255,0.48)';
+  ctx.lineWidth = isNeonGreen ? 1.25 : 0.9;
   ctx.stroke();
 
   if (skin.style === 'wood') {
@@ -122,6 +128,7 @@ export class ZenPhysicsEngine {
     this.mode = config.mode || 'stage';
     this.stageNum = config.stageNum || 1;
     this.theme = config.theme || 'dark';
+    this.lang = config.lang || 'ar';
     this.skin = config.skin;
     this.ballDamage = config.ballDamage || 1;
     this.starterBalls = config.starterBalls || 10;
@@ -136,6 +143,9 @@ export class ZenPhysicsEngine {
     this.beams = [];
     this.shockwaves = [];
     this.popups = [];
+    this.calloutBanner = null; // Center-screen hype combo banner (!رائع / !مذهل / COMBO x15)
+    this.turnBricksBroken = 0;
+    this.comboMilestoneTier = 0;
     this.shakeTime = 0;
     this.shakeMag = 0;
     this.screenFlash = { alpha: 0, color: '#43E6BA' };
@@ -180,8 +190,9 @@ export class ZenPhysicsEngine {
     this.startLoop();
   }
 
-  updateExternalConfig({ theme, skin, ballDamage, aimSensitivity, aimControlMode, graphicsQuality }) {
+  updateExternalConfig({ theme, lang, skin, ballDamage, aimSensitivity, aimControlMode, graphicsQuality }) {
     if (theme) this.theme = theme;
+    if (lang) this.lang = lang;
     if (skin) this.skin = skin;
     if (typeof ballDamage === 'number') this.ballDamage = ballDamage;
     if (aimSensitivity) this.aimSensitivity = aimSensitivity;
@@ -493,6 +504,9 @@ export class ZenPhysicsEngine {
   fireVolley() {
     this.phase = 'firing';
     this.combo = 0;
+    this.turnBricksBroken = 0;
+    this.comboMilestoneTier = 0;
+    this.calloutBanner = null;
     this.launchedCount = 0;
     this.volleyElapsed = 0;
     this.nextLaunchX = null;
@@ -681,6 +695,12 @@ export class ZenPhysicsEngine {
 
     for (const ent of this.entities) {
       if (ent.hitFlash > 0) ent.hitFlash = Math.max(0, ent.hitFlash - dt * 6);
+      if (ent.hitPunch > 0) ent.hitPunch = Math.max(0, ent.hitPunch - dt * 9.5);
+    }
+    if (this.calloutBanner) {
+      this.calloutBanner.timer -= dt;
+      this.calloutBanner.scale = Math.min(1, this.calloutBanner.scale + dt * 6.5);
+      if (this.calloutBanner.timer <= 0) this.calloutBanner = null;
     }
     this.particles = this.particles.filter((p) => {
       p.x += p.vx * dt;
@@ -817,36 +837,45 @@ export class ZenPhysicsEngine {
             const dmg = ent.armored ? Math.max(1, Math.round(this.ballDamage * 0.85)) : this.ballDamage;
             ent.hp -= dmg;
             ent.hitFlash = 1;
+            ent.hitPunch = 1;
             this.score += dmg;
 
             if (ent.hp <= 0) {
               newlyBroken += 1;
+              this.turnBricksBroken += 1;
               const isBoss = ent.kind === 'boss';
               const pal = getBrickPalette(ent.maxHp, isBoss);
               const cx = r.x + r.w / 2;
               const cy = r.y + r.h / 2;
-              this.spawnParticles(cx, cy, pal.top, isBoss ? 42 : 12);
+              this.spawnParticles(cx, cy, pal.top, isBoss ? 48 : 16);
               soundEngine.playBrickBreak(this.combo, isBoss);
               if (isBoss) {
-                this.spawnShockwave(cx, cy, '#FFD45C', 170, 8);
-                this.spawnShockwave(cx, cy, '#C072FF', 120, 5);
+                this.spawnShockwave(cx, cy, '#FFE854', 180, 8);
+                this.spawnShockwave(cx, cy, '#D946EF', 130, 5);
                 this.triggerShake(14, 0.45);
-                this.triggerFlash('#FFD45C', 0.3);
+                this.triggerFlash('#FFE854', 0.3);
               } else if (ent.armored) {
-                this.spawnShockwave(cx, cy, pal.top, 48, 3);
+                this.spawnShockwave(cx, cy, pal.top, 52, 3);
               }
               if (ent.armored || isBoss) {
                 const bonus = isBoss ? 120 : 15;
                 this.config.onCoinsPicked?.(bonus);
-                this.popups.push({ x: cx, y: cy, text: `+${bonus}`, color: '#FFD45C', alpha: 1 });
+                this.popups.push({ x: cx, y: cy, text: `+${bonus}`, color: '#FFE854', alpha: 1 });
               }
               this.entities.splice(j, 1);
             } else {
               soundEngine.playBrickHit(this.combo);
+              // Tiny glowing hit spark on every brick impact
+              if (this.graphicsQuality === 'high' && Math.random() < 0.45) {
+                this.spawnParticles(b.x, b.y, getBrickPalette(ent.hp, ent.kind === 'boss').top, 2);
+              }
               if (ent.kind === 'boss') {
                 this.triggerShake(2.6, 0.08);
               }
             }
+
+            // Center-Screen Hype Arcade Combo Milestone Callouts (!رائع / !مذهل / !أسطوري)
+            this.checkComboCallout();
             break;
           }
         }
@@ -862,7 +891,7 @@ export class ZenPhysicsEngine {
 
     for (const b of this.balls) {
       b.trail.push({ x: b.x, y: b.y });
-      if (b.trail.length > 7) b.trail.shift();
+      if (b.trail.length > 10) b.trail.shift();
     }
 
     if (newlyBroken > 0) {
@@ -1014,22 +1043,54 @@ export class ZenPhysicsEngine {
     return false;
   }
 
+  checkComboCallout() {
+    const isAr = this.lang !== 'en';
+    let nextTier = 0;
+    if (this.turnBricksBroken >= 12 || this.combo >= 45) nextTier = 3;
+    else if (this.turnBricksBroken >= 7 || this.combo >= 25) nextTier = 2;
+    else if (this.turnBricksBroken >= 4 || this.combo >= 12) nextTier = 1;
+
+    if (nextTier > this.comboMilestoneTier) {
+      this.comboMilestoneTier = nextTier;
+      const meta =
+        nextTier === 3
+          ? { title: isAr ? 'أسطوري! 👑' : 'UNSTOPPABLE! 👑', color: '#FF4E88' }
+          : nextTier === 2
+          ? { title: isAr ? 'مذهل! ⚡' : 'AMAZING! ⚡', color: '#FFE854' }
+          : { title: isAr ? 'رائع! 🔥' : 'GREAT! 🔥', color: '#39FF88' };
+      this.calloutBanner = {
+        title: meta.title,
+        subtitle: `COMBO ×${this.combo}`,
+        color: meta.color,
+        timer: 1.45,
+        maxTimer: 1.45,
+        scale: 0.45,
+      };
+      soundEngine.playComboMilestone(nextTier);
+    } else if (this.calloutBanner && this.calloutBanner.timer > 0.25) {
+      this.calloutBanner.subtitle = `COMBO ×${this.combo}`;
+    }
+  }
+
   spawnParticles(x, y, color, count = 9) {
     const q = this.getQualityScale();
     const scaledCount = Math.max(2, Math.round(count * q.particles));
     for (let i = 0; i < scaledCount; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 55 + Math.random() * 160;
+      const isSpark = i % 2 === 0;
+      const spd = isSpark ? 90 + Math.random() * 210 : 50 + Math.random() * 145;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 40,
-        size: 4 + Math.random() * 4.5,
-        color,
-        alpha: 0.96,
+        vy: Math.sin(ang) * spd - 45,
+        size: isSpark ? 3 + Math.random() * 3.5 : 4.5 + Math.random() * 5,
+        color: isSpark && Math.random() < 0.35 ? '#FFFFFF' : color,
+        glowColor: color,
+        isSpark,
+        alpha: 1,
         rot: Math.random() * Math.PI,
-        vrot: (Math.random() - 0.5) * 6,
+        vrot: (Math.random() - 0.5) * 8,
       });
     }
   }
@@ -1173,12 +1234,12 @@ export class ZenPhysicsEngine {
 
     const isDark = this.theme === 'dark';
 
-    // Luminous Crisp Twilight Slate (Dark) OR Sunlit Warm Ivory (Light)
+    // Deep Classic Neon Arcade Slate (#141824) OR Warm Ivory (Light)
     const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
     if (isDark) {
-      bgGrad.addColorStop(0, '#1B2438');
-      bgGrad.addColorStop(0.55, '#202B42');
-      bgGrad.addColorStop(1, '#1E283D');
+      bgGrad.addColorStop(0, '#141824');
+      bgGrad.addColorStop(0.55, '#181E2E');
+      bgGrad.addColorStop(1, '#111520');
     } else {
       bgGrad.addColorStop(0, '#FAF7F0');
       bgGrad.addColorStop(1, '#F0EAD9');
@@ -1186,9 +1247,9 @@ export class ZenPhysicsEngine {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Subtle crisp playfield frame
-    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(24,34,52,0.12)';
-    ctx.lineWidth = 1.4;
+    // Subtle neon-trimmed playfield frame
+    ctx.strokeStyle = isDark ? 'rgba(57, 255, 136, 0.22)' : 'rgba(24,34,52,0.14)';
+    ctx.lineWidth = 1.6;
     drawRoundedRect(ctx, this.padX - 2, this.topOffset - 4, this.width - (this.padX - 2) * 2, this.floorY - this.topOffset + 12, 18);
     ctx.stroke();
 
@@ -1299,22 +1360,27 @@ export class ZenPhysicsEngine {
         ctx.restore();
       }
 
-      // 2. Multi-Bounce Dotted Trajectory Segments
+      // 2. Luminous Multi-Bounce Neon Dotted Trajectory Segments
       const segColors = isDark
-        ? ['rgba(67, 230, 186, 0.96)', 'rgba(88, 200, 255, 0.88)', 'rgba(255, 212, 92, 0.78)']
-        : ['rgba(17, 155, 118, 0.95)', 'rgba(28, 128, 206, 0.88)', 'rgba(218, 122, 24, 0.78)'];
+        ? ['rgba(57, 255, 136, 0.98)', 'rgba(56, 249, 255, 0.9)', 'rgba(255, 232, 84, 0.85)']
+        : ['rgba(15, 169, 88, 0.95)', 'rgba(2, 132, 199, 0.88)', 'rgba(217, 119, 6, 0.8)'];
 
+      if (q.shadows && isDark) {
+        ctx.shadowColor = '#39FF88';
+        ctx.shadowBlur = 10;
+      }
       for (let i = 0; i < pts.length - 1; i++) {
         ctx.strokeStyle = segColors[Math.min(i, segColors.length - 1)];
-        ctx.lineWidth = i === 0 ? 3.8 : i === 1 ? 3.2 : 2.6;
+        ctx.lineWidth = i === 0 ? 4.2 : i === 1 ? 3.4 : 2.8;
         ctx.lineCap = 'round';
-        ctx.setLineDash(i === 0 ? [1, 11] : [1, 10]);
+        ctx.setLineDash(i === 0 ? [1, 12] : [1, 10]);
         ctx.beginPath();
         ctx.moveTo(pts[i].x, pts[i].y);
         ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
         ctx.stroke();
       }
       ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
 
       // Draw crisp glowing bounce ring at EVERY wall/brick reflection point
       for (let i = 1; i < pts.length - 1; i++) {
@@ -1393,15 +1459,25 @@ export class ZenPhysicsEngine {
     ctx.fillText(countLabel, shownX, this.floorY + 24);
     ctx.restore();
 
-    // Gentle Vivid Shatter Particles
+    // Luminous Glowing Shatter Shards & Neon Sparks
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.alpha);
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
+      if (q.shadows && p.isSpark) {
+        ctx.shadowColor = p.glowColor || p.color;
+        ctx.shadowBlur = 10;
+      }
       ctx.fillStyle = p.color;
-      drawRoundedRect(ctx, -p.size / 2, -p.size / 2, p.size, p.size, 2.5);
-      ctx.fill();
+      if (p.isSpark) {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        drawRoundedRect(ctx, -p.size / 2, -p.size / 2, p.size, p.size, 2.5);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -1416,20 +1492,53 @@ export class ZenPhysicsEngine {
       ctx.restore();
     }
 
+    // Center-Screen Hype Arcade Combo Milestone Callout (!رائع / !مذهل / !أسطوري + COMBO xN)
+    if (this.calloutBanner) {
+      const cb = this.calloutBanner;
+      const fade = Math.min(1, cb.timer / 0.35);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      ctx.translate(this.width / 2, this.height * 0.44);
+      ctx.scale(cb.scale, cb.scale);
+
+      drawRoundedRect(ctx, -112, -38, 224, 76, 22);
+      ctx.fillStyle = 'rgba(14, 19, 32, 0.90)';
+      ctx.fill();
+      if (q.shadows) {
+        ctx.shadowColor = cb.color;
+        ctx.shadowBlur = 18;
+      }
+      ctx.strokeStyle = cb.color;
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.font = '900 26px "Cairo", "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = cb.color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cb.title, 0, -10);
+
+      ctx.font = '900 14px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(cb.subtitle, 0, 19);
+      ctx.restore();
+    }
+
     // Live Arcade Combo Badge during active hit chains
     if (this.phase === 'firing' && this.combo >= 6) {
       ctx.save();
       const pulse = 1 + Math.sin(performance.now() * 0.015) * 0.05;
       ctx.translate(this.width / 2, this.topOffset + 22);
       ctx.scale(pulse, pulse);
-      drawRoundedRect(ctx, -64, -14, 128, 28, 14);
-      ctx.fillStyle = 'rgba(13, 21, 38, 0.86)';
+      drawRoundedRect(ctx, -68, -15, 136, 30, 15);
+      ctx.fillStyle = 'rgba(14, 19, 32, 0.90)';
       ctx.fill();
-      ctx.strokeStyle = this.combo >= 20 ? '#FFD45C' : '#43E6BA';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = this.combo >= 25 ? '#FF4E88' : this.combo >= 15 ? '#FFE854' : '#39FF88';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
-      ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = this.combo >= 20 ? '#FFD45C' : '#43E6BA';
+      ctx.font = '900 13.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = this.combo >= 25 ? '#FF4E88' : this.combo >= 15 ? '#FFE854' : '#39FF88';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`COMBO ×${this.combo}`, 0, 1);
@@ -1457,22 +1566,32 @@ export class ZenPhysicsEngine {
 
     ctx.save();
 
-    // Boss Rage Aura & Hit Recoil Wobble
+    // Juicy Classic Arcade Hit Punch / Scale Pop on Impact!
+    if (ent.hitPunch > 0.01) {
+      const cx = r.x + r.w / 2;
+      const cy = r.y + r.h / 2;
+      const punchScale = 1 + Math.sin(ent.hitPunch * Math.PI) * (isBoss ? 0.05 : 0.11);
+      ctx.translate(cx, cy);
+      ctx.scale(punchScale, punchScale);
+      ctx.translate(-cx, -cy);
+    }
+
+    // Boss Rage Aura OR Icon-Matched Neon Outer Bloom on Every Brick
     if (isBoss) {
       const hpRatio = Math.max(0, ent.hp / ent.maxHp);
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() * (hpRatio < 0.35 ? 0.014 : 0.006));
       if (ent.hitFlash > 0.1) {
-        const wob = ent.hitFlash * 2.5;
+        const wob = ent.hitFlash * 2.8;
         ctx.translate((Math.random() - 0.5) * wob, (Math.random() - 0.5) * wob);
       }
       if (enableShadows) {
-        ctx.shadowColor = hpRatio < 0.35 ? `rgba(255, 115, 155, ${0.5 + pulse * 0.35})` : `rgba(192, 114, 255, ${0.4 + pulse * 0.3})`;
-        ctx.shadowBlur = 16 + pulse * 10;
+        ctx.shadowColor = hpRatio < 0.35 ? `rgba(255, 78, 136, ${0.58 + pulse * 0.35})` : `rgba(217, 70, 239, ${0.48 + pulse * 0.3})`;
+        ctx.shadowBlur = 18 + pulse * 10;
         ctx.shadowOffsetY = 2;
       }
     } else if (enableShadows) {
-      ctx.shadowColor = isDark ? 'rgba(6, 10, 22, 0.45)' : 'rgba(24, 34, 52, 0.18)';
-      ctx.shadowBlur = 8;
+      ctx.shadowColor = isDark ? pal.glow || 'rgba(57, 255, 136, 0.38)' : 'rgba(24, 34, 52, 0.2)';
+      ctx.shadowBlur = isDark ? 11 : 7;
       ctx.shadowOffsetY = 3;
     }
 
@@ -1499,22 +1618,27 @@ export class ZenPhysicsEngine {
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.strokeStyle = pal.rim;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
     } else {
-      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, ent.kind === 'boss' ? 16 : 11);
+      const cornerR = ent.kind === 'boss' ? 18 : Math.max(10, Math.min(15, r.h * 0.24));
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, cornerR);
       ctx.fillStyle = grad;
       ctx.fill();
+      // Luminous Inner Glow Bevel Stroke matching the App Icon!
+      ctx.shadowColor = 'transparent';
+      drawRoundedRect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, Math.max(8, cornerR - 1));
       ctx.strokeStyle = pal.rim;
-      ctx.lineWidth = ent.armored ? 2.5 : 1.1;
+      ctx.lineWidth = ent.armored ? 2.6 : 1.7;
       ctx.stroke();
     }
 
     ctx.shadowColor = 'transparent';
 
+    // Glossy 3D Top Bevel Sheen matching the App Icon!
     if (!ent.kind.startsWith('tri_')) {
-      drawRoundedRect(ctx, r.x + 3.5, r.y + 2.5, r.w - 7, Math.min(9, r.h * 0.24), 5);
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      drawRoundedRect(ctx, r.x + r.w * 0.1, r.y + r.h * 0.08, r.w * 0.8, Math.max(6, r.h * 0.23), 6);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
       ctx.fill();
     }
 

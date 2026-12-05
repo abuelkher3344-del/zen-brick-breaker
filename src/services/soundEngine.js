@@ -165,12 +165,12 @@ class ZenSoundEngine {
     osc.stop(now + duration + 0.02);
   }
 
-  // 1. BreakerHeroBall-style crisp rapid soft launch pop for every ball fired
+  // 1. Classic Neon Arcade crisp rapid launch synth pop for every ball fired
   playBallLaunch(ballIdx = 0) {
-    const vol = this.getSfxGain(0.075);
+    const vol = this.getSfxGain(0.085);
     if (!vol) return;
     const nowMs = performance.now();
-    if (nowMs - this.lastLaunchTime < 28) return;
+    if (nowMs - this.lastLaunchTime < 26) return;
     this.lastLaunchTime = nowMs;
 
     const ctx = this.ensureContext();
@@ -178,20 +178,35 @@ class ZenSoundEngine {
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
+    const shimmer = ctx.createOscillator();
     const gain = ctx.createGain();
-    const pitchJitter = 1 + ((ballIdx % 5) - 2) * 0.022;
+    const sGain = ctx.createGain();
+    const pitchJitter = 1 + ((ballIdx % 6) - 2.5) * 0.025;
+
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(340 * pitchJitter, now);
-    osc.frequency.exponentialRampToValueAtTime(780 * pitchJitter, now + 0.032);
+    osc.frequency.setValueAtTime(360 * pitchJitter, now);
+    osc.frequency.exponentialRampToValueAtTime(880 * pitchJitter, now + 0.032);
+
+    shimmer.type = 'triangle';
+    shimmer.frequency.setValueAtTime(720 * pitchJitter, now);
+    shimmer.frequency.exponentialRampToValueAtTime(1440 * pitchJitter, now + 0.025);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.042);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.044);
+
+    sGain.gain.setValueAtTime(0.0006, now);
+    sGain.gain.exponentialRampToValueAtTime(vol * 0.28, now + 0.004);
+    sGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.032);
 
     osc.connect(gain);
+    shimmer.connect(sGain);
     gain.connect(ctx.destination);
+    sGain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.048);
+    shimmer.start(now);
+    osc.stop(now + 0.05);
+    shimmer.stop(now + 0.038);
   }
 
   // 2. Subtle crisp rim bounce on walls
@@ -467,6 +482,35 @@ class ZenSoundEngine {
       osc.stop(start + 0.26);
     });
     this.vibrate([25, 30, 35]);
+  }
+
+  // 9. Exciting Arcade Combo Milestone Chime (Tier 1: Great, Tier 2: Amazing, Tier 3: Unstoppable)
+  playComboMilestone(tier = 1) {
+    const vol = this.getSfxGain(0.13);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const patterns = {
+      1: [659.25, 880, 1174.66],
+      2: [783.99, 1046.5, 1318.51, 1567.98],
+      3: [880, 1174.66, 1396.91, 1760, 2093],
+    };
+    const notes = patterns[tier] || patterns[1];
+    notes.forEach((f, idx) => {
+      const start = ctx.currentTime + idx * 0.05;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol * 0.85, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
+    });
+    this.vibrate(tier >= 3 ? [20, 20, 30] : [14, 18]);
   }
 
   playVictory() {
