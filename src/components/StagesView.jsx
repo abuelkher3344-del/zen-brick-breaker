@@ -15,7 +15,7 @@ const CHAPTERS = [
 ];
 
 export default function StagesView() {
-  const { save, t, startGame } = useGame();
+  const { save, startGame } = useGame();
   const isDark = save.theme === 'dark';
   const isAr = save.lang === 'ar';
   const [chapterIdx, setChapterIdx] = useState(Math.min(7, Math.floor((save.maxUnlockedStage - 1) / 20)));
@@ -24,32 +24,27 @@ export default function StagesView() {
   const nums = [];
   for (let i = ch.from; i <= Math.min(ch.to, TOTAL_STAGES); i++) nums.push(i);
 
-  const cardClass = isDark ? 'cozy-card-dark text-[#F3F1EC]' : 'cozy-card-light text-[#232B3B]';
+  const cardClass = isDark ? 'cozy-card-dark text-white' : 'cozy-card-light text-[#182234]';
 
   return (
     <div className="cozy-scroll flex-1 px-4 py-4 space-y-4 pb-24">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-black flex items-center gap-2">
-            <Grid className="w-5 h-5 text-[#7CCBB3]" />
-            {isAr ? 'خريطة المراحل (160 مرحلة + زعماء)' : '160+ Stages & Bosses'}
-          </h2>
-          <p className="text-xs opacity-65">
-            {isAr ? 'كل مرحلة عاشرة (10، 20، 30...) تحمل معركة زعيم خاصة!' : 'Every 10th level features an armored Boss Battle!'}
-          </p>
-        </div>
+      <div>
+        <h2 className="text-xl font-black flex items-center gap-2">
+          <Grid className="w-6 h-6 text-[#43E6BA]" />
+          {isAr ? 'خريطة المراحل (160 مرحلة + زعماء)' : '160+ Stages & Bosses'}
+        </h2>
+        <p className="text-sm font-semibold opacity-80 mt-0.5">
+          {isAr ? 'كل مرحلة عاشرة (10، 20، 30...) تحمل معركة زعيم خاصة!' : 'Every 10th level features an armored Boss Battle!'}
+        </p>
       </div>
 
-      {/* Chapter Pills */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {CHAPTERS.map((c) => (
           <button
             key={c.id}
             onClick={() => setChapterIdx(c.id)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap border transition ${
-              chapterIdx === c.id
-                ? 'bg-[#7CCBB3] text-[#162420] border-[#7CCBB3]'
-                : cardClass
+            className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap border transition ${
+              chapterIdx === c.id ? 'bg-[#43E6BA] text-[#0B241D] border-[#43E6BA]' : cardClass
             }`}
           >
             {isAr ? c.ar : c.en}
@@ -57,11 +52,9 @@ export default function StagesView() {
         ))}
       </div>
 
-      {/* 20-Stage Grid */}
       <div className="grid grid-cols-4 gap-2.5">
         {nums.map((num) => {
           const isBoss = num % 10 === 0;
-          // Stages up to maxUnlockedStage + Boss Stage 10 preview are playable
           const unlocked = num <= save.maxUnlockedStage || num === 10;
           const stars = save.stageStars[num] || 0;
           const isCurrent = num === save.maxUnlockedStage;
@@ -71,29 +64,27 @@ export default function StagesView() {
               key={num}
               disabled={!unlocked}
               onClick={() => startGame('stage', num)}
-              className={`relative rounded-2xl p-3 border flex flex-col items-center justify-center gap-1 transition active:scale-95 ${
+              className={`relative rounded-2xl p-3.5 border-2 flex flex-col items-center justify-center gap-1.5 transition active:scale-95 ${
                 isCurrent
-                  ? 'bg-[#7CCBB3]/25 border-[#7CCBB3] shadow-sm'
+                  ? 'bg-[#43E6BA]/25 border-[#43E6BA] shadow-md'
                   : isBoss && unlocked
-                  ? 'bg-[#A99BE8]/25 border-[#A99BE8]'
+                  ? 'bg-[#A88FFF]/30 border-[#A88FFF]'
                   : unlocked
                   ? cardClass
                   : `${cardClass} opacity-45`
               }`}
             >
-              {isBoss && (
-                <Crown className="w-3.5 h-3.5 text-[#F6D582] absolute top-1.5 end-1.5" />
-              )}
+              {isBoss && <Crown className="w-4 h-4 text-[#FFD45C] absolute top-1.5 end-1.5" />}
               {!unlocked ? (
-                <Lock className="w-4 h-4 opacity-50 my-1" />
+                <Lock className="w-5 h-5 opacity-60 my-1" />
               ) : (
-                <span className="text-base font-black font-mono">{num}</span>
+                <span className="text-lg font-black font-mono">{num}</span>
               )}
               <div className="flex gap-0.5">
                 {[1, 2, 3].map((s) => (
                   <Star
                     key={s}
-                    className={`w-2.5 h-2.5 ${s <= stars ? 'text-[#F6D582] fill-[#F6D582]' : 'text-slate-500/30'}`}
+                    className={`w-3 h-3 ${s <= stars ? 'text-[#FFD45C] fill-[#FFD45C]' : 'text-slate-500/30'}`}
                   />
                 ))}
               </div>

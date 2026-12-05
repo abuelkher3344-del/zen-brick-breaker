@@ -7,6 +7,7 @@ import {
   getTodayDateKey,
 } from '../data/gameCatalog';
 import { soundEngine } from '../services/soundEngine';
+import { tryNativeRewardedAd } from '../services/adsService';
 
 const SAVE_KEY = 'zbb_save_v1';
 
@@ -81,6 +82,7 @@ export function GameProvider({ children }) {
     return { mode: 'stage', stageNum: 1, runId: 1 };
   });
   const [toast, setToast] = useState(null);
+  const [adModal, setAdModal] = useState(null); // { placement, label, onGrant }
 
   // Persist save to LocalStorage & sync sound/theme/RTL
   useEffect(() => {
@@ -395,6 +397,44 @@ export function GameProvider({ children }) {
     [save.lang, showToast]
   );
 
+  const addBooster = useCallback((key, qty = 1) => {
+    setSave((prev) => ({
+      ...prev,
+      boosters: { ...prev.boosters, [key]: (prev.boosters[key] || 0) + qty },
+    }));
+  }, []);
+
+  const watchRewardedAd = useCallback(
+    ({ placement, labelAr, labelEn, onReward }) => {
+      // VIP / No Ads members skip the ad immediately and receive the reward!
+      if (save.vip) {
+        onReward();
+        soundEngine.playVictory();
+        showToast(save.lang === 'ar' ? 'VIP بدون إعلانات — تم منح المكافأة فوراً ★' : 'VIP No-Ads — Instant Reward Granted ★');
+        return;
+      }
+      tryNativeRewardedAd({
+        placement,
+        onRewarded: () => {
+          onReward();
+          soundEngine.playVictory();
+        },
+        onFallbackDemo: () => {
+          setAdModal({
+            placement,
+            label: save.lang === 'ar' ? labelAr : labelEn,
+            onGrant: () => {
+              setAdModal(null);
+              onReward();
+              soundEngine.playVictory();
+            },
+          });
+        },
+      });
+    },
+    [save.vip, save.lang, showToast]
+  );
+
   const toggleTheme = () => setSave((p) => ({ ...p, theme: p.theme === 'dark' ? 'light' : 'dark' }));
   const toggleLang = () => setSave((p) => ({ ...p, lang: p.lang === 'ar' ? 'en' : 'ar' }));
   const toggleSound = () => setSave((p) => ({ ...p, soundEnabled: !p.soundEnabled }));
@@ -417,6 +457,10 @@ export function GameProvider({ children }) {
     completeStage,
     recordEndlessScore,
     consumeBooster,
+    addBooster,
+    watchRewardedAd,
+    adModal,
+    setAdModal,
     spendGemsForRevive,
     buyOrEquipSkin,
     upgradeBallPower,

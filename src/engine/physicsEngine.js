@@ -1,19 +1,19 @@
 import { generateStageSpec } from '../data/gameCatalog';
 import { soundEngine } from '../services/soundEngine';
 
-// Eye-friendly Soft Matte Pastel Brick Tiers (Zero Harsh Neon)
+// Brighter, Crisper, High-Contrast Jewel-Pastel Soft-3D Brick Palette (Vibrant yet Eye-Friendly)
 const BRICK_TIERS = [
-  { max: 6, top: '#94DFC7', bottom: '#68B79F', text: '#162420' }, // Sage Mint
-  { max: 16, top: '#96C7EE', bottom: '#669BC9', text: '#14202E' }, // Soft Sky
-  { max: 32, top: '#BEB3F2', bottom: '#8E80CC', text: '#1C182E' }, // Lavender Mist
-  { max: 60, top: '#F6C3A4', bottom: '#D6926B', text: '#291A12' }, // Warm Peach
-  { max: 100, top: '#ECA5B4', bottom: '#C57688', text: '#2B151B' }, // Dusty Rose
-  { max: 180, top: '#DF9E88', bottom: '#B36C57', text: '#291712' }, // Terracotta Clay
-  { max: Infinity, top: '#B48CD8', bottom: '#7E57A6', text: '#FFF8F0' }, // Cozy Amethyst (High HP / Boss)
+  { max: 6, top: '#43E6BA', bottom: '#17B88E', rim: '#A3F9E0', text: '#0B241D' }, // Vivid Mint Emerald
+  { max: 16, top: '#58C8FF', bottom: '#2090E2', rim: '#B4E6FF', text: '#0A1E33' }, // Crisp Azure Sky
+  { max: 32, top: '#A88FFF', bottom: '#7254EB', rim: '#D7CAFF', text: '#FFFFFF' }, // Luminous Iris Violet
+  { max: 60, top: '#FFAC63', bottom: '#E87328', rim: '#FFD7B2', text: '#261206' }, // Bright Tangerine Peach
+  { max: 100, top: '#FF739B', bottom: '#DF3D6E', rim: '#FFC0D3', text: '#FFFFFF' }, // Vibrant Coral Rose
+  { max: 180, top: '#FFD45C', bottom: '#E59C16', rim: '#FFF0B8', text: '#2A1B04' }, // Radiant Amber Gold
+  { max: Infinity, top: '#C072FF', bottom: '#8234DB', rim: '#E5C4FF', text: '#FFFFFF' }, // Royal Amethyst
 ];
 
 function getBrickPalette(hp, isBoss = false) {
-  if (isBoss) return { top: '#B28AD8', bottom: '#7750A0', text: '#FFF7EC' };
+  if (isBoss) return { top: '#BF6FFF', bottom: '#7B2ED6', rim: '#FFE082', text: '#FFFFFF' };
   for (const t of BRICK_TIERS) {
     if (hp <= t.max) return t;
   }
@@ -37,34 +37,36 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 
 export function drawStyledBall(ctx, x, y, r, skin) {
   ctx.save();
-  const grad = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.12, x, y, r);
+  const grad = ctx.createRadialGradient(x - r * 0.34, y - r * 0.34, r * 0.1, x, y, r);
   grad.addColorStop(0, '#FFFFFF');
   grad.addColorStop(0.45, skin.core);
   grad.addColorStop(1, skin.edge);
 
-  // Subtle ambient cozy halo for special skins
-  if (skin.style === 'ember' || skin.style === 'aurora' || skin.style === 'royal' || skin.style === 'nebula') {
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
-    ctx.fillStyle = skin.trail;
-    ctx.fill();
-  }
+  // Subtle luminous halo for crisp visibility against board
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.38, 0, Math.PI * 2);
+  ctx.fillStyle = skin.trail;
+  ctx.fill();
 
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Custom craft details per skin style
+  // Crisp subtle edge ring
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
   if (skin.style === 'wood') {
-    ctx.strokeStyle = 'rgba(110, 68, 36, 0.4)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(110, 68, 36, 0.45)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(x + r * 0.15, y, r * 0.55, 0.3, Math.PI * 1.4);
     ctx.stroke();
   } else if (skin.style === 'crystal' || skin.style === 'prism') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(x, y - r * 0.72);
     ctx.lineTo(x + r * 0.62, y);
@@ -73,28 +75,27 @@ export function drawStyledBall(ctx, x, y, r, skin) {
     ctx.closePath();
     ctx.stroke();
   } else if (skin.style === 'planet') {
-    ctx.strokeStyle = 'rgba(255, 244, 214, 0.85)';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(255, 245, 214, 0.92)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(x, y, r * 1.55, r * 0.45, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(x, y, r * 1.58, r * 0.46, -0.35, 0, Math.PI * 2);
     ctx.stroke();
   } else if (skin.style === 'moon') {
-    ctx.fillStyle = 'rgba(110, 95, 175, 0.28)';
+    ctx.fillStyle = 'rgba(110, 95, 175, 0.32)';
     ctx.beginPath();
     ctx.arc(x + r * 0.28, y + r * 0.15, r * 0.26, 0, Math.PI * 2);
     ctx.fill();
   } else if (skin.style === 'royal' || skin.style === 'aurora' || skin.style === 'gold') {
-    ctx.strokeStyle = 'rgba(255, 250, 220, 0.65)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 250, 220, 0.78)';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(x, y, r * 0.78, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Crisp soft specular dot
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.beginPath();
-  ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.25, 0, Math.PI * 2);
+  ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.26, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -106,20 +107,19 @@ export class ZenPhysicsEngine {
     this.config = config;
 
     this.cols = 7;
-    this.maxRows = 10; // Danger line at row 9
+    this.maxRows = 10;
     this.width = 360;
     this.height = 560;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
     this.padX = 10;
-    this.topOffset = 14;
+    this.topOffset = 12;
     this.cellW = 48;
     this.cellH = 44;
-    this.ballRadius = 6.5;
-    this.floorY = 530;
+    this.ballRadius = 7;
+    this.floorY = 528;
 
-    // Live state
-    this.mode = config.mode || 'stage'; // stage | daily | endless
+    this.mode = config.mode || 'stage';
     this.stageNum = config.stageNum || 1;
     this.theme = config.theme || 'dark';
     this.skin = config.skin;
@@ -186,11 +186,11 @@ export class ZenPhysicsEngine {
     this.padX = Math.max(8, Math.floor(this.width * 0.025));
     const usableW = this.width - this.padX * 2;
     this.cellW = usableW / this.cols;
-    this.topOffset = 14;
-    this.floorY = this.height - 26;
+    this.topOffset = 12;
+    this.floorY = this.height - 28;
     const usableH = this.floorY - this.topOffset - 22;
     this.cellH = Math.min(this.cellW * 0.88, usableH / this.maxRows);
-    this.ballRadius = Math.max(5.5, Math.min(8, this.cellW * 0.135));
+    this.ballRadius = Math.max(6, Math.min(8.5, this.cellW * 0.145));
     this.launchX = Math.max(this.padX + 20, Math.min(this.width - this.padX - 20, this.launchX || this.width / 2));
   }
 
@@ -303,9 +303,7 @@ export class ZenPhysicsEngine {
     const dx = px - this.launchX;
     const dy = py - this.floorY;
 
-    // Support direct aim (point upward toward target) cleanly
     if (dy > -14) {
-      // If user drags slightly below launcher, mirror as slingshot pull-back!
       const pullDx = this.launchX - px;
       const pullDy = this.floorY - py;
       if (Math.hypot(pullDx, pullDy) > 22 && pullDy < -12) {
@@ -320,9 +318,8 @@ export class ZenPhysicsEngine {
 
   setClampedAim(dx, dy) {
     let angle = Math.atan2(dy, dx);
-    // Clamp between -168 deg and -12 deg so shots never go flat horizontally
-    const minAngle = -Math.PI + 0.19;
-    const maxAngle = -0.19;
+    const minAngle = -Math.PI + 0.16;
+    const maxAngle = -0.16;
     if (angle < minAngle) angle = minAngle;
     if (angle > maxAngle) angle = maxAngle;
     this.aimAngle = angle;
@@ -333,7 +330,6 @@ export class ZenPhysicsEngine {
     this.phase = 'firing';
     this.combo = 0;
     this.volleyElapsed = 0;
-    this.fastForward = false;
     this.nextLaunchX = null;
     this.fireDirX = Math.cos(this.aimAngle);
     this.fireDirY = Math.sin(this.aimAngle);
@@ -354,8 +350,8 @@ export class ZenPhysicsEngine {
   }
 
   toggleFastForward() {
-    if (this.phase !== 'firing') return;
     this.fastForward = !this.fastForward;
+    soundEngine.playPickup();
     this.emitHud();
   }
 
@@ -373,10 +369,10 @@ export class ZenPhysicsEngine {
         const r = this.getEntityRect(ent);
         if (ent.kind === 'boss') {
           ent.hp = Math.max(1, Math.ceil(ent.hp * 0.55));
-          this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#B28AD8', 16);
+          this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#C072FF', 18);
           return true;
         }
-        this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, getBrickPalette(ent.hp).top, 10);
+        this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, getBrickPalette(ent.hp).top, 11);
         this.score += 15;
         this.config.onBrickDestroyed?.(1);
         return false;
@@ -385,7 +381,7 @@ export class ZenPhysicsEngine {
     });
     if (affected) {
       const yBeam = this.topOffset + (maxBottom + 0.5) * this.cellH;
-      this.beams.push({ type: 'h', y: yBeam, alpha: 1, color: '#F2B28C' });
+      this.beams.push({ type: 'h', y: yBeam, alpha: 1, color: '#FFAC63' });
       soundEngine.playBooster();
       this.checkVictory();
       this.emitHud();
@@ -397,7 +393,7 @@ export class ZenPhysicsEngine {
     if (this.doubleActive) return false;
     this.doubleActive = true;
     soundEngine.playBooster();
-    this.popups.push({ x: this.launchX, y: this.floorY - 28, text: 'x2 BALLS!', color: '#7CCBB3', alpha: 1 });
+    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: 'x2 BALLS!', color: '#43E6BA', alpha: 1 });
     this.emitHud();
     return true;
   }
@@ -405,15 +401,14 @@ export class ZenPhysicsEngine {
   fireCrossLasers() {
     const breakables = this.entities.filter((e) => this.isBreakable(e));
     if (breakables.length === 0) return false;
-    // Target highest-HP or center-most brick
     const target = breakables.reduce((best, b) => (b.hp > best.hp ? b : best), breakables[0]);
     const tr = this.getEntityRect(target);
     const cx = tr.x + tr.w / 2;
     const cy = tr.y + tr.h / 2;
     const dmg = Math.max(12, Math.round(this.ballDamage * this.totalBalls * 0.65));
 
-    this.beams.push({ type: 'h', y: cy, alpha: 1, color: '#7CCBB3' });
-    this.beams.push({ type: 'v', x: cx, alpha: 1, color: '#A99BE8' });
+    this.beams.push({ type: 'h', y: cy, alpha: 1, color: '#43E6BA' });
+    this.beams.push({ type: 'v', x: cx, alpha: 1, color: '#A88FFF' });
 
     const survivors = [];
     let brokenCount = 0;
@@ -431,7 +426,7 @@ export class ZenPhysicsEngine {
         this.score += Math.min(dmg, 30);
         if (ent.hp <= 0) {
           brokenCount += 1;
-          this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, getBrickPalette(ent.maxHp, ent.kind === 'boss').top, 11);
+          this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, getBrickPalette(ent.maxHp, ent.kind === 'boss').top, 12);
           continue;
         }
       }
@@ -448,12 +443,12 @@ export class ZenPhysicsEngine {
   addFiveBalls() {
     this.totalBalls += 5;
     soundEngine.playPickup();
-    this.popups.push({ x: this.launchX, y: this.floorY - 28, text: '+5', color: '#7FB7E5', alpha: 1 });
+    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: '+5', color: '#58C8FF', alpha: 1 });
     this.emitHud();
     return true;
   }
 
-  reviveClearRows(rowsCount = 3) {
+  reviveClearRows(rowsCount = 3, bonusBalls = 0) {
     const breakables = this.entities.filter((e) => this.isBreakable(e));
     const maxRow = breakables.length ? Math.max(...breakables.map((e) => e.row + (e.rowSpan || 1) - 1)) : 8;
     const cutoff = maxRow - rowsCount;
@@ -461,7 +456,7 @@ export class ZenPhysicsEngine {
       const bottom = ent.row + (ent.rowSpan || 1) - 1;
       if (bottom > cutoff && ent.kind !== 'boss') {
         const r = this.getEntityRect(ent);
-        this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#90DAC3', 8);
+        this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#43E6BA', 9);
         return false;
       }
       if (ent.kind === 'boss' && bottom > cutoff) {
@@ -469,6 +464,10 @@ export class ZenPhysicsEngine {
       }
       return true;
     });
+    if (bonusBalls > 0) {
+      this.totalBalls += bonusBalls;
+      this.popups.push({ x: this.launchX, y: this.floorY - 30, text: `+${bonusBalls} BALLS!`, color: '#FFD45C', alpha: 1 });
+    }
     this.phase = 'aiming';
     soundEngine.playBooster();
     this.emitHud();
@@ -494,37 +493,36 @@ export class ZenPhysicsEngine {
   }
 
   update(dt) {
-    // Update particles, beams, popups, hitFlash
     for (const ent of this.entities) {
-      if (ent.hitFlash > 0) ent.hitFlash = Math.max(0, ent.hitFlash - dt * 5.5);
+      if (ent.hitFlash > 0) ent.hitFlash = Math.max(0, ent.hitFlash - dt * 6);
     }
     this.particles = this.particles.filter((p) => {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 320 * dt;
-      p.alpha -= dt * 1.9;
+      p.vy += 360 * dt;
+      p.alpha -= dt * 2.0;
       p.rot += p.vrot * dt;
       return p.alpha > 0;
     });
     this.beams = this.beams.filter((b) => {
-      b.alpha -= dt * 2.6;
+      b.alpha -= dt * 2.5;
       return b.alpha > 0;
     });
     this.popups = this.popups.filter((p) => {
-      p.y -= 34 * dt;
-      p.alpha -= dt * 1.35;
+      p.y -= 38 * dt;
+      p.alpha -= dt * 1.4;
       return p.alpha > 0;
     });
 
     if (this.phase === 'recalling') {
-      const speed = 1350;
+      const speed = 1650;
       const tx = this.nextLaunchX ?? this.launchX;
       const ty = this.floorY;
       this.balls = this.balls.filter((b) => {
         const dx = tx - b.x;
         const dy = ty - b.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < speed * dt + 14) return false;
+        if (dist < speed * dt + 16) return false;
         b.x += (dx / dist) * speed * dt;
         b.y += (dy / dist) * speed * dt;
         return true;
@@ -538,16 +536,16 @@ export class ZenPhysicsEngine {
     if (this.phase !== 'firing') return;
 
     this.volleyElapsed += dt;
-    if (this.volleyElapsed > 6.5 && !this.fastForward) {
+    if (this.volleyElapsed > 5.0 && !this.fastForward) {
       this.fastForward = true;
       this.emitHud();
     }
 
-    const speedMult = this.fastForward ? 1.85 : 1.0;
-    const baseSpeed = Math.max(460, this.height * 0.92) * speedMult;
+    // Snappy, Exciting Fast-Paced Ball Speed (+32% faster base launch & crisp 2x Turbo!)
+    const speedMult = this.fastForward ? 1.95 : 1.0;
+    const baseSpeed = Math.max(660, this.height * 1.24) * speedMult;
     const stepDt = dt * speedMult;
 
-    // Spawn queued sequential balls evenly
     if (this.ballsToSpawn > 0) {
       this.spawnCooldown -= stepDt;
       while (this.ballsToSpawn > 0 && this.spawnCooldown <= 0) {
@@ -560,12 +558,12 @@ export class ZenPhysicsEngine {
           bounces: 0,
         });
         this.ballsToSpawn -= 1;
-        this.spawnCooldown += 0.055;
+        this.spawnCooldown += 0.036; // Snappy tighter ball stream
       }
     }
 
-    // Substepped collision loop prevents tunneling at any speed
-    const substeps = this.fastForward ? 4 : 3;
+    // 5 substeps at turbo speed guarantees zero tunneling!
+    const substeps = this.fastForward ? 5 : 4;
     const subDt = dt / substeps;
     const minX = this.padX + this.ballRadius;
     const maxX = this.width - this.padX - this.ballRadius;
@@ -575,7 +573,6 @@ export class ZenPhysicsEngine {
     for (let s = 0; s < substeps; s++) {
       for (let i = this.balls.length - 1; i >= 0; i--) {
         const b = this.balls[i];
-        // Normalize speed smoothly if fastForward toggled mid-flight
         const curSpd = Math.hypot(b.vx, b.vy) || 1;
         b.vx = (b.vx / curSpd) * baseSpeed;
         b.vy = (b.vy / curSpd) * baseSpeed;
@@ -583,7 +580,6 @@ export class ZenPhysicsEngine {
         b.x += b.vx * subDt;
         b.y += b.vy * subDt;
 
-        // Walls
         if (b.x < minX) {
           b.x = minX;
           b.vx = Math.abs(b.vx);
@@ -599,18 +595,15 @@ export class ZenPhysicsEngine {
           b.bounces += 1;
         }
 
-        // Anti-stuck near-horizontal safeguard
         if (Math.abs(b.vy) < baseSpeed * 0.14) {
-          b.vy = (b.vy >= 0 ? 1 : -1) * baseSpeed * 0.16;
+          b.vy = (b.vy >= 0 ? 1 : -1) * baseSpeed * 0.17;
           if (b.bounces > 8) b.vy = Math.abs(b.vy);
         }
 
-        // Entity collisions
         for (let j = this.entities.length - 1; j >= 0; j--) {
           const ent = this.entities[j];
           const r = this.getEntityRect(ent);
 
-          // Pickup Orbs (Extra Ball, Coin, Cross-Laser)
           if (!this.isBreakable(ent)) {
             const ox = r.x + r.w / 2;
             const oy = r.y + r.h / 2;
@@ -621,7 +614,6 @@ export class ZenPhysicsEngine {
             continue;
           }
 
-          // Brick / Triangle collision
           const hit = this.collideBallWithBrick(b, ent, r);
           if (hit) {
             b.bounces = 0;
@@ -634,12 +626,12 @@ export class ZenPhysicsEngine {
             if (ent.hp <= 0) {
               newlyBroken += 1;
               const pal = getBrickPalette(ent.maxHp, ent.kind === 'boss');
-              this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, pal.top, ent.kind === 'boss' ? 28 : 9);
+              this.spawnParticles(r.x + r.w / 2, r.y + r.h / 2, pal.top, ent.kind === 'boss' ? 30 : 10);
               soundEngine.playBrickBreak(this.combo);
               if (ent.armored || ent.kind === 'boss') {
-                const bonus = ent.kind === 'boss' ? 120 : 12;
+                const bonus = ent.kind === 'boss' ? 120 : 15;
                 this.config.onCoinsPicked?.(bonus);
-                this.popups.push({ x: r.x + r.w / 2, y: r.y + r.h / 2, text: `+${bonus}`, color: '#F6D582', alpha: 1 });
+                this.popups.push({ x: r.x + r.w / 2, y: r.y + r.h / 2, text: `+${bonus}`, color: '#FFD45C', alpha: 1 });
               }
               this.entities.splice(j, 1);
             } else {
@@ -649,7 +641,6 @@ export class ZenPhysicsEngine {
           }
         }
 
-        // Floor landing
         if (b.y >= this.floorY && b.vy > 0) {
           if (this.nextLaunchX === null) {
             this.nextLaunchX = Math.max(this.padX + 18, Math.min(this.width - this.padX - 18, b.x));
@@ -659,7 +650,6 @@ export class ZenPhysicsEngine {
       }
     }
 
-    // Record silky ball trail points (lightweight for 150+ balls)
     for (const b of this.balls) {
       b.trail.push({ x: b.x, y: b.y });
       if (b.trail.length > 7) b.trail.shift();
@@ -679,15 +669,15 @@ export class ZenPhysicsEngine {
     soundEngine.playPickup();
     if (ent.kind === 'extra_ball') {
       this.pendingExtraBalls += 1;
-      this.popups.push({ x: ox, y: oy, text: '+1', color: '#7CCBB3', alpha: 1 });
-      this.spawnParticles(ox, oy, '#7CCBB3', 7);
+      this.popups.push({ x: ox, y: oy, text: '+1', color: '#43E6BA', alpha: 1 });
+      this.spawnParticles(ox, oy, '#43E6BA', 8);
     } else if (ent.kind === 'coin_orb') {
       this.config.onCoinsPicked?.(25);
-      this.popups.push({ x: ox, y: oy, text: '+25', color: '#F6D582', alpha: 1 });
-      this.spawnParticles(ox, oy, '#F6D582', 8);
+      this.popups.push({ x: ox, y: oy, text: '+25', color: '#FFD45C', alpha: 1 });
+      this.spawnParticles(ox, oy, '#FFD45C', 9);
     } else if (ent.kind === 'laser_orb') {
-      this.beams.push({ type: 'h', y: oy, alpha: 1, color: '#7CCBB3' });
-      this.beams.push({ type: 'v', x: ox, alpha: 1, color: '#7FB7E5' });
+      this.beams.push({ type: 'h', y: oy, alpha: 1, color: '#43E6BA' });
+      this.beams.push({ type: 'v', x: ox, alpha: 1, color: '#58C8FF' });
       const dmg = Math.max(4, this.ballDamage * 3);
       for (let k = this.entities.length - 1; k >= 0; k--) {
         const e = this.entities[k];
@@ -714,7 +704,6 @@ export class ZenPhysicsEngine {
     const distSq = dx * dx + dy * dy;
     if (distSq > this.ballRadius * this.ballRadius) return false;
 
-    // Angled 45-degree Right Triangle physics
     if (ent.kind.startsWith('tri_')) {
       const nxLocal = (b.x - r.x) / r.w;
       const nyLocal = (b.y - r.y) / r.h;
@@ -723,22 +712,18 @@ export class ZenPhysicsEngine {
       let hy = 0;
 
       if (ent.kind === 'tri_tl') {
-        // Filled top-left triangle (x + y <= 1), hypotenuse normal points (+1, +1)
         if (nxLocal + nyLocal > 1.12) insideDiag = false;
         hx = 0.7071;
         hy = 0.7071;
       } else if (ent.kind === 'tri_tr') {
-        // Filled top-right triangle (y <= x), hypotenuse normal points (-1, +1)
         if (nyLocal - nxLocal > 0.12) insideDiag = false;
         hx = -0.7071;
         hy = 0.7071;
       } else if (ent.kind === 'tri_bl') {
-        // Filled bottom-left (x <= y), hypotenuse normal points (+1, -1)
         if (nxLocal - nyLocal > 0.12) insideDiag = false;
         hx = 0.7071;
         hy = -0.7071;
       } else if (ent.kind === 'tri_br') {
-        // Filled bottom-right (x + y >= 1), hypotenuse normal points (-1, -1)
         if (nxLocal + nyLocal < 0.88) insideDiag = false;
         hx = -0.7071;
         hy = -0.7071;
@@ -746,7 +731,6 @@ export class ZenPhysicsEngine {
 
       if (!insideDiag) return false;
 
-      // Reflect along hypotenuse if ball approaches the diagonal face
       const dot = b.vx * hx + b.vy * hy;
       if (dot < 0 && Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5) {
         b.vx -= 2 * dot * hx;
@@ -757,7 +741,6 @@ export class ZenPhysicsEngine {
       }
     }
 
-    // Standard rounded rectangle reflection
     if (Math.abs(dx) > Math.abs(dy)) {
       b.vx = dx >= 0 ? Math.abs(b.vx) : -Math.abs(b.vx);
       b.x = dx >= 0 ? r.x + r.w + this.ballRadius + 0.4 : r.x - this.ballRadius - 0.4;
@@ -773,22 +756,18 @@ export class ZenPhysicsEngine {
     if (this.nextLaunchX !== null) this.launchX = this.nextLaunchX;
     this.totalBalls += this.pendingExtraBalls;
     this.pendingExtraBalls = 0;
-    this.fastForward = false;
 
     if (this.checkVictory()) return;
 
-    // Descend all bricks 1 row smoothly
     for (const ent of this.entities) {
       ent.row += 1;
     }
-    // Remove uncollected orbs that passed the floor
     this.entities = this.entities.filter((e) => this.isBreakable(e) || e.row < this.maxRows - 1);
 
     if (this.mode === 'endless') {
       this.spawnEndlessRow(1);
     }
 
-    // Check Danger Line (game over if any breakable brick reaches maxRows - 1)
     const dangerReached = this.entities.some((e) => this.isBreakable(e) && e.row + (e.rowSpan || 1) - 1 >= this.maxRows - 1);
     if (dangerReached) {
       this.phase = 'gameover';
@@ -822,18 +801,18 @@ export class ZenPhysicsEngine {
     return false;
   }
 
-  spawnParticles(x, y, color, count = 8) {
+  spawnParticles(x, y, color, count = 9) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 45 + Math.random() * 145;
+      const spd = 55 + Math.random() * 160;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 35,
-        size: 3.5 + Math.random() * 4.5,
+        vy: Math.sin(ang) * spd - 40,
+        size: 4 + Math.random() * 4.5,
         color,
-        alpha: 0.92,
+        alpha: 0.96,
         rot: Math.random() * Math.PI,
         vrot: (Math.random() - 0.5) * 6,
       });
@@ -860,9 +839,9 @@ export class ZenPhysicsEngine {
     });
   }
 
-  // ---------- Precision Dotted Aim Line with First Bounce Reflection ----------
+  // ---------- Precision Multi-Bounce Aiming Line (Calculates 1st & 2nd Reflections Accurately!) ----------
   computeAimPath() {
-    const points = [{ x: this.launchX, y: this.floorY }];
+    const points = [{ x: this.launchX, y: this.floorY, isBounce: false }];
     let x = this.launchX;
     let y = this.floorY;
     let vx = Math.cos(this.aimAngle);
@@ -872,59 +851,96 @@ export class ZenPhysicsEngine {
     const maxX = this.width - this.padX - this.ballRadius;
     const minY = this.topOffset + this.ballRadius;
 
-    let bounced = false;
-    const step = 4;
-    const maxSteps = 220;
+    let bounces = 0;
+    const maxBounces = 2; // Full 1st & 2nd wall/brick bounce prediction!
+    let postSecondBounceDist = 0;
+    const step = 3.2;
+    const maxSteps = 560;
 
     for (let i = 0; i < maxSteps; i++) {
       x += vx * step;
       y += vy * step;
 
+      if (bounces >= maxBounces) {
+        postSecondBounceDist += step;
+        if (postSecondBounceDist > 165 || y >= this.floorY - 6) break;
+      }
+
+      // Wall reflections
       if (x <= minX || x >= maxX) {
         x = Math.max(minX, Math.min(maxX, x));
-        points.push({ x, y });
-        if (bounced) break;
+        points.push({ x, y, isBounce: true });
+        if (bounces >= maxBounces) break;
         vx = -vx;
-        bounced = true;
+        bounces += 1;
+        x += vx * 2;
         continue;
       }
       if (y <= minY) {
         y = minY;
-        points.push({ x, y });
-        if (bounced) break;
+        points.push({ x, y, isBounce: true });
+        if (bounces >= maxBounces) break;
         vy = Math.abs(vy);
-        bounced = true;
+        bounces += 1;
+        y += vy * 2;
         continue;
       }
 
-      // Check first brick hit for bounce preview
-      let hitBrick = false;
+      // Brick / Triangle impact & reflection
+      let stopNow = false;
       for (const ent of this.entities) {
         if (!this.isBreakable(ent)) continue;
         const r = this.getEntityRect(ent);
         const cx = Math.max(r.x, Math.min(x, r.x + r.w));
         const cy = Math.max(r.y, Math.min(y, r.y + r.h));
-        if ((x - cx) ** 2 + (y - cy) ** 2 <= (this.ballRadius + 1) ** 2) {
-          points.push({ x, y });
-          if (bounced) {
-            hitBrick = true;
+        const dx = x - cx;
+        const dy = y - cy;
+        if (dx * dx + dy * dy <= (this.ballRadius + 0.5) ** 2) {
+          // Check triangle diagonal space
+          if (ent.kind.startsWith('tri_')) {
+            const nxL = (x - r.x) / r.w;
+            const nyL = (y - r.y) / r.h;
+            if (ent.kind === 'tri_tl' && nxL + nyL > 1.08) continue;
+            if (ent.kind === 'tri_tr' && nyL - nxL > 0.08) continue;
+            if (ent.kind === 'tri_bl' && nxL - nyL > 0.08) continue;
+            if (ent.kind === 'tri_br' && nxL + nyL < 0.92) continue;
+          }
+
+          points.push({ x, y, isBounce: true });
+          if (bounces >= maxBounces) {
+            stopNow = true;
             break;
           }
-          if (Math.abs(x - cx) > Math.abs(y - cy)) vx = -vx;
-          else vy = -vy;
-          bounced = true;
-          hitBrick = false;
+          // Compute true reflection vector (including 45° triangles)
+          let reflectedDiag = false;
+          if (ent.kind.startsWith('tri_') && Math.abs(dx) > 0.4 && Math.abs(dy) > 0.4) {
+            const hx = ent.kind === 'tri_tl' || ent.kind === 'tri_bl' ? 0.7071 : -0.7071;
+            const hy = ent.kind === 'tri_tl' || ent.kind === 'tri_tr' ? 0.7071 : -0.7071;
+            const dot = vx * hx + vy * hy;
+            if (dot < 0) {
+              vx -= 2 * dot * hx;
+              vy -= 2 * dot * hy;
+              reflectedDiag = true;
+            }
+          }
+          if (!reflectedDiag) {
+            if (Math.abs(dx) > Math.abs(dy)) vx = -vx;
+            else vy = -vy;
+          }
+          bounces += 1;
+          x += vx * 5;
+          y += vy * 5;
           break;
         }
       }
-      if (hitBrick) break;
-      if (bounced && i > 140) break;
+      if (stopNow) break;
     }
-    points.push({ x, y });
+
+    points.push({ x, y, isBounce: false });
     return points;
   }
 
-  // ---------- Soft Matte 60 FPS Canvas Renderer ----------
+  // ---------- Bright, Crisp Soft-3D 60 FPS Canvas Renderer ----------
   render() {
     const ctx = this.ctx;
     ctx.save();
@@ -932,50 +948,51 @@ export class ZenPhysicsEngine {
 
     const isDark = this.theme === 'dark';
 
-    // Cozy Soft Matte Background
+    // Luminous Crisp Twilight Slate (Dark) OR Sunlit Warm Ivory (Light)
     const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
     if (isDark) {
-      bgGrad.addColorStop(0, '#161B26');
-      bgGrad.addColorStop(1, '#1B2231');
+      bgGrad.addColorStop(0, '#1B2438');
+      bgGrad.addColorStop(0.55, '#202B42');
+      bgGrad.addColorStop(1, '#1E283D');
     } else {
-      bgGrad.addColorStop(0, '#F5F1E8');
-      bgGrad.addColorStop(1, '#EDE7DA');
+      bgGrad.addColorStop(0, '#FAF7F0');
+      bgGrad.addColorStop(1, '#F0EAD9');
     }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Subtle board playfield frame
-    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(35,43,59,0.08)';
-    ctx.lineWidth = 1;
+    // Subtle crisp playfield frame
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(24,34,52,0.12)';
+    ctx.lineWidth = 1.4;
     drawRoundedRect(ctx, this.padX - 2, this.topOffset - 4, this.width - (this.padX - 2) * 2, this.floorY - this.topOffset + 12, 18);
     ctx.stroke();
 
-    // Soft dashed danger line
+    // Clear dashed danger line
     const dangerY = this.topOffset + (this.maxRows - 1) * this.cellH;
     ctx.save();
-    ctx.setLineDash([5, 7]);
-    ctx.strokeStyle = isDark ? 'rgba(227, 148, 164, 0.25)' : 'rgba(197, 118, 136, 0.35)';
-    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 7]);
+    ctx.strokeStyle = isDark ? 'rgba(255, 115, 155, 0.42)' : 'rgba(223, 61, 110, 0.42)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(this.padX + 6, dangerY);
     ctx.lineTo(this.width - this.padX - 6, dangerY);
     ctx.stroke();
     ctx.restore();
 
-    // Render Cross-Laser Energy Beams
+    // Cross-Laser Beams
     for (const beam of this.beams) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, beam.alpha * 0.72);
+      ctx.globalAlpha = Math.max(0, beam.alpha * 0.85);
       ctx.fillStyle = beam.color;
       if (beam.type === 'h') {
-        ctx.fillRect(this.padX, beam.y - 7, this.width - this.padX * 2, 14);
+        ctx.fillRect(this.padX, beam.y - 8, this.width - this.padX * 2, 16);
       } else {
-        ctx.fillRect(beam.x - 7, this.topOffset, 14, this.floorY - this.topOffset);
+        ctx.fillRect(beam.x - 8, this.topOffset, 16, this.floorY - this.topOffset);
       }
       ctx.restore();
     }
 
-    // Render Bricks & Orbs
+    // Bricks & Orbs
     for (const ent of this.entities) {
       const r = this.getEntityRect(ent);
       if (!this.isBreakable(ent)) {
@@ -985,63 +1002,78 @@ export class ZenPhysicsEngine {
       }
     }
 
-    // Render Precision Dotted Aim Guide while aiming
+    // Multi-Bounce Dotted Aiming Line (Segment 1 + Bounce 1 + Segment 2 + Bounce 2 + Final Segment)
     if (this.phase === 'aiming' && this.hasValidAim) {
       const pts = this.computeAimPath();
       ctx.save();
-      ctx.strokeStyle = isDark ? 'rgba(144, 218, 195, 0.78)' : 'rgba(78, 154, 132, 0.78)';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.setLineDash([1, 11]);
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // Soft target ring at bounce point
-      if (pts.length >= 2) {
-        const bp = pts[1];
+      const segColors = isDark
+        ? ['rgba(67, 230, 186, 0.96)', 'rgba(88, 200, 255, 0.85)', 'rgba(255, 212, 92, 0.72)']
+        : ['rgba(17, 155, 118, 0.95)', 'rgba(28, 128, 206, 0.85)', 'rgba(218, 122, 24, 0.75)'];
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        ctx.strokeStyle = segColors[Math.min(i, segColors.length - 1)];
+        ctx.lineWidth = i === 0 ? 3.8 : i === 1 ? 3.2 : 2.6;
+        ctx.lineCap = 'round';
+        ctx.setLineDash(i === 0 ? [1, 11] : [1, 10]);
         ctx.beginPath();
-        ctx.arc(bp.x, bp.y, this.ballRadius * 0.9, 0, Math.PI * 2);
-        ctx.strokeStyle = isDark ? 'rgba(246, 213, 130, 0.65)' : 'rgba(198, 128, 72, 0.65)';
-        ctx.lineWidth = 2;
+        ctx.moveTo(pts[i].x, pts[i].y);
+        ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
         ctx.stroke();
       }
+      ctx.setLineDash([]);
+
+      // Draw crisp glowing bounce ring at EVERY wall/brick reflection point
+      for (let i = 1; i < pts.length - 1; i++) {
+        const bp = pts[i];
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, this.ballRadius * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = i === 1 ? 'rgba(67, 230, 186, 0.25)' : 'rgba(255, 212, 92, 0.28)';
+        ctx.fill();
+        ctx.strokeStyle = i === 1 ? '#43E6BA' : '#FFD45C';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+
+      // Draw crisp final target marker dot at the end of the 2nd bounce trajectory
+      const last = pts[pts.length - 1];
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFD45C';
+      ctx.fill();
       ctx.restore();
     }
 
-    // Render Ball Trails & Active Balls
+    // Active Balls & Silky Trails
     for (const b of this.balls) {
       for (let t = 0; t < b.trail.length; t++) {
         const p = b.trail[t];
         const ratio = (t + 1) / (b.trail.length + 1);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, this.ballRadius * ratio * 0.85, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, this.ballRadius * ratio * 0.88, 0, Math.PI * 2);
         ctx.fillStyle = this.skin.trail;
-        ctx.globalAlpha = ratio * 0.55;
+        ctx.globalAlpha = ratio * 0.65;
         ctx.fill();
       }
       ctx.globalAlpha = 1;
       drawStyledBall(ctx, b.x, b.y, this.ballRadius, this.skin);
     }
 
-    // Render Launcher Ball & Base Indicator
+    // Launcher Base & Crisp Ball Counter
     const shownX = this.phase === 'aiming' ? this.launchX : this.nextLaunchX ?? this.launchX;
     ctx.save();
-    ctx.fillStyle = isDark ? 'rgba(124, 203, 179, 0.28)' : 'rgba(78, 154, 132, 0.25)';
-    drawRoundedRect(ctx, shownX - 24, this.floorY + 3, 48, 7, 4);
+    ctx.fillStyle = isDark ? 'rgba(67, 230, 186, 0.42)' : 'rgba(23, 184, 142, 0.35)';
+    drawRoundedRect(ctx, shownX - 28, this.floorY + 4, 56, 8, 4);
     ctx.fill();
-    drawStyledBall(ctx, shownX, this.floorY, this.ballRadius + 1.2, this.skin);
+    drawStyledBall(ctx, shownX, this.floorY, this.ballRadius + 1.5, this.skin);
 
-    // Ball count label next to launcher
     const countLabel = `×${this.doubleActive ? this.totalBalls * 2 : this.totalBalls}`;
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillStyle = this.doubleActive ? '#F6D582' : isDark ? '#B6C0D2' : '#4A5568';
+    ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+    ctx.fillStyle = this.doubleActive ? '#FFD45C' : isDark ? '#F8FAFC' : '#182234';
     ctx.textAlign = 'center';
-    ctx.fillText(countLabel, shownX, this.floorY + 21);
+    ctx.fillText(countLabel, shownX, this.floorY + 24);
     ctx.restore();
 
-    // Render Gentle Matte Shatter Particles
+    // Gentle Vivid Shatter Particles
     for (const p of this.particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.alpha);
@@ -1053,11 +1085,11 @@ export class ZenPhysicsEngine {
       ctx.restore();
     }
 
-    // Render Floating Popups
+    // Crisp Floating Popups
     for (const pop of this.popups) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, pop.alpha);
-      ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+      ctx.font = '900 15px "Plus Jakarta Sans", sans-serif';
       ctx.fillStyle = pop.color;
       ctx.textAlign = 'center';
       ctx.fillText(pop.text, pop.x, pop.y);
@@ -1074,9 +1106,8 @@ export class ZenPhysicsEngine {
     grad.addColorStop(1, pal.bottom);
 
     ctx.save();
-    // Soft cozy elevation shadow
-    ctx.shadowColor = isDark ? 'rgba(6, 9, 16, 0.36)' : 'rgba(35, 43, 59, 0.16)';
-    ctx.shadowBlur = 7;
+    ctx.shadowColor = isDark ? 'rgba(6, 10, 22, 0.45)' : 'rgba(24, 34, 52, 0.18)';
+    ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 3;
 
     if (ent.kind.startsWith('tri_')) {
@@ -1101,64 +1132,65 @@ export class ZenPhysicsEngine {
       ctx.closePath();
       ctx.fillStyle = grad;
       ctx.fill();
+      ctx.strokeStyle = pal.rim;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     } else {
-      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, ent.kind === 'boss' ? 16 : 10);
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, ent.kind === 'boss' ? 16 : 11);
       ctx.fillStyle = grad;
       ctx.fill();
+      ctx.strokeStyle = pal.rim;
+      ctx.lineWidth = ent.armored ? 2.5 : 1.1;
+      ctx.stroke();
     }
 
     ctx.shadowColor = 'transparent';
 
-    // Top soft matte highlight bevel
     if (!ent.kind.startsWith('tri_')) {
-      drawRoundedRect(ctx, r.x + 3, r.y + 2.5, r.w - 6, Math.min(8, r.h * 0.22), 5);
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      drawRoundedRect(ctx, r.x + 3.5, r.y + 2.5, r.w - 7, Math.min(9, r.h * 0.24), 5);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
       ctx.fill();
     }
 
-    // Armored metallic matte border
-    if (ent.armored) {
-      drawRoundedRect(ctx, r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, ent.kind === 'boss' ? 15 : 9);
-      ctx.strokeStyle = ent.kind === 'boss' ? '#F6D582' : 'rgba(243, 241, 236, 0.72)';
-      ctx.lineWidth = ent.kind === 'boss' ? 2.5 : 2;
+    if (ent.armored && ent.kind === 'boss') {
+      drawRoundedRect(ctx, r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, 15);
+      ctx.strokeStyle = '#FFD45C';
+      ctx.lineWidth = 3;
       ctx.stroke();
     }
 
-    // Gentle soft-white hit tint (no blinding strobe!)
     if (ent.hitFlash > 0) {
-      ctx.globalAlpha = ent.hitFlash * 0.32;
+      ctx.globalAlpha = ent.hitFlash * 0.35;
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
       ctx.globalAlpha = 1;
     }
 
-    // Boss crown & mini health bar
     if (ent.kind === 'boss') {
-      ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = '#FCE29B';
+      ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#FFE082';
       ctx.textAlign = 'center';
-      ctx.fillText('👑 BOSS', r.x + r.w / 2, r.y + 19);
+      ctx.fillText('👑 BOSS', r.x + r.w / 2, r.y + 20);
 
-      const barW = r.w - 24;
+      const barW = r.w - 22;
       const pct = Math.max(0, Math.min(1, ent.hp / ent.maxHp));
-      drawRoundedRect(ctx, r.x + 12, r.y + r.h - 14, barW, 6, 3);
-      ctx.fillStyle = 'rgba(22, 27, 38, 0.42)';
+      drawRoundedRect(ctx, r.x + 11, r.y + r.h - 14, barW, 7, 3.5);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.5)';
       ctx.fill();
-      drawRoundedRect(ctx, r.x + 12, r.y + r.h - 14, Math.max(4, barW * pct), 6, 3);
-      ctx.fillStyle = '#FCE29B';
+      drawRoundedRect(ctx, r.x + 11, r.y + r.h - 14, Math.max(5, barW * pct), 7, 3.5);
+      ctx.fillStyle = '#FFD45C';
       ctx.fill();
     }
 
-    // Crisp HP numeral
     let tx = r.x + r.w / 2;
-    let ty = r.y + r.h / 2 + 5;
-    if (ent.kind === 'tri_tl') { tx = r.x + r.w * 0.34; ty = r.y + r.h * 0.42; }
-    if (ent.kind === 'tri_tr') { tx = r.x + r.w * 0.66; ty = r.y + r.h * 0.42; }
-    if (ent.kind === 'tri_bl') { tx = r.x + r.w * 0.34; ty = r.y + r.h * 0.74; }
-    if (ent.kind === 'tri_br') { tx = r.x + r.w * 0.66; ty = r.y + r.h * 0.74; }
+    let ty = r.y + r.h / 2 + 6;
+    if (ent.kind === 'tri_tl') { tx = r.x + r.w * 0.34; ty = r.y + r.h * 0.44; }
+    if (ent.kind === 'tri_tr') { tx = r.x + r.w * 0.66; ty = r.y + r.h * 0.44; }
+    if (ent.kind === 'tri_bl') { tx = r.x + r.w * 0.34; ty = r.y + r.h * 0.76; }
+    if (ent.kind === 'tri_br') { tx = r.x + r.w * 0.66; ty = r.y + r.h * 0.76; }
 
     ctx.fillStyle = pal.text;
-    ctx.font = ent.kind === 'boss' ? '900 22px "Plus Jakarta Sans", sans-serif' : '800 14px "Plus Jakarta Sans", sans-serif';
+    ctx.font = ent.kind === 'boss' ? '900 26px "Plus Jakarta Sans", sans-serif' : '900 16px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(String(ent.hp), tx, ty);
     ctx.restore();
@@ -1167,50 +1199,50 @@ export class ZenPhysicsEngine {
   renderOrb(ctx, ent, r) {
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
-    const pulse = 1 + Math.sin(performance.now() * 0.005) * 0.08;
-    const rad = Math.min(r.w, r.h) * 0.28 * pulse;
+    const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.09;
+    const rad = Math.min(r.w, r.h) * 0.31 * pulse;
 
     ctx.save();
     if (ent.kind === 'extra_ball') {
       ctx.beginPath();
-      ctx.arc(cx, cy, rad + 4, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(124, 203, 179, 0.5)';
-      ctx.lineWidth = 2;
+      ctx.arc(cx, cy, rad + 4.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(67, 230, 186, 0.75)';
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fillStyle = '#7CCBB3';
+      ctx.fillStyle = '#43E6BA';
       ctx.fill();
 
-      ctx.fillStyle = '#162420';
-      ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#0B241D';
+      ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('+1', cx, cy + 3.5);
+      ctx.fillText('+1', cx, cy + 4);
     } else if (ent.kind === 'coin_orb') {
       ctx.beginPath();
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fillStyle = '#F6D582';
+      ctx.fillStyle = '#FFD45C';
       ctx.fill();
-      ctx.strokeStyle = '#C99B3E';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#FFF0B8';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
-      ctx.fillStyle = '#573B0C';
-      ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = '#472B00';
+      ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('★', cx, cy + 3.5);
+      ctx.fillText('★', cx, cy + 4);
     } else if (ent.kind === 'laser_orb') {
       ctx.beginPath();
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fillStyle = '#A99BE8';
+      ctx.fillStyle = '#A88FFF';
       ctx.fill();
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(cx - 5, cy);
-      ctx.lineTo(cx + 5, cy);
-      ctx.moveTo(cx, cy - 5);
-      ctx.lineTo(cx, cy + 5);
+      ctx.moveTo(cx - 6, cy);
+      ctx.lineTo(cx + 6, cy);
+      ctx.moveTo(cx, cy - 6);
+      ctx.lineTo(cx, cy + 6);
       ctx.stroke();
     }
     ctx.restore();

@@ -19,6 +19,7 @@ import GamePlayView from './components/GamePlayView';
 import BallShopView from './components/BallShopView';
 import StoreVipView from './components/StoreVipView';
 import DailySpinView from './components/DailySpinView';
+import RewardedAdModal from './components/RewardedAdModal';
 
 function GameShell() {
   const {
@@ -38,28 +39,26 @@ function GameShell() {
   return (
     <div
       className={`h-full w-full flex justify-center transition-colors duration-300 ${
-        isDark ? 'bg-[#10141D] text-[#F3F1EC]' : 'bg-[#E5DEC9] text-[#232B3B]'
+        isDark ? 'bg-[#121929] text-white' : 'bg-[#EAE3D2] text-[#182234]'
       }`}
     >
-      {/* Portrait-Locked Mobile Frame (Edge-to-Edge on Mobile, Centered Handheld on Desktop) */}
       <div
         className={`w-full max-w-[460px] h-full flex flex-col relative overflow-hidden shadow-2xl ${
-          isDark ? 'bg-[#161B26]' : 'bg-[#F5F1E8]'
+          isDark ? 'bg-[#1B2438]' : 'bg-[#FAF7F0]'
         }`}
       >
-        {/* Top Currency & Cozy Controls Bar (hidden during active gameplay for max canvas height) */}
+        {/* Crisp High-Contrast Top Currency & Settings Bar */}
         {screen !== 'play' && (
           <header
-            className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${
-              isDark ? 'bg-[#161B26] border-white/5' : 'bg-[#F5F1E8] border-slate-300/60'
+            className={`px-3.5 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${
+              isDark ? 'bg-[#1B2438] border-white/10' : 'bg-[#FAF7F0] border-slate-300/70'
             }`}
           >
-            {/* Coins & Gems */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => navigate('store')}
-                className={`px-2.5 py-1 rounded-full border text-xs font-black font-mono flex items-center gap-1 ${
-                  isDark ? 'bg-[#1E2536] border-white/10 text-[#F6D582]' : 'bg-white border-slate-200 text-amber-700'
+                className={`px-3 py-1.5 rounded-full border text-sm font-black font-mono flex items-center gap-1.5 shadow-sm ${
+                  isDark ? 'bg-[#263450] border-white/15 text-[#FFD45C]' : 'bg-white border-slate-300 text-amber-700'
                 }`}
               >
                 <span>🪙</span>
@@ -67,8 +66,8 @@ function GameShell() {
               </button>
               <button
                 onClick={() => navigate('store')}
-                className={`px-2.5 py-1 rounded-full border text-xs font-black font-mono flex items-center gap-1 ${
-                  isDark ? 'bg-[#1E2536] border-white/10 text-[#A99BE8]' : 'bg-white border-slate-200 text-indigo-700'
+                className={`px-3 py-1.5 rounded-full border text-sm font-black font-mono flex items-center gap-1.5 shadow-sm ${
+                  isDark ? 'bg-[#263450] border-white/15 text-[#C7B6FF]' : 'bg-white border-slate-300 text-indigo-700'
                 }`}
               >
                 <span>💎</span>
@@ -76,36 +75,35 @@ function GameShell() {
               </button>
             </div>
 
-            {/* Audio, Haptics, Cozy Theme & AR/EN Toggles */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={toggleSound}
-                className={`p-1.5 rounded-xl border ${isDark ? 'bg-[#1E2536] border-white/10' : 'bg-white border-slate-200'}`}
+                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title="Sound"
               >
-                {save.soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#7CCBB3]" /> : <VolumeX className="w-3.5 h-3.5 opacity-45" />}
+                {save.soundEnabled ? <Volume2 className="w-4 h-4 text-[#43E6BA]" /> : <VolumeX className="w-4 h-4 opacity-50" />}
               </button>
               <button
                 onClick={toggleHaptics}
-                className={`p-1.5 rounded-xl border ${isDark ? 'bg-[#1E2536] border-white/10' : 'bg-white border-slate-200'}`}
+                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title="Vibration"
               >
-                <Vibrate className={`w-3.5 h-3.5 ${save.hapticsEnabled ? 'text-[#F2B28C]' : 'opacity-40'}`} />
+                <Vibrate className={`w-4 h-4 ${save.hapticsEnabled ? 'text-[#FFAC63]' : 'opacity-45'}`} />
               </button>
               <button
                 onClick={toggleTheme}
-                className={`p-1.5 rounded-xl border ${isDark ? 'bg-[#1E2536] border-white/10' : 'bg-white border-slate-200'}`}
+                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title={isDark ? t.cozyLight : t.cozyDark}
               >
-                {isDark ? <Sun className="w-3.5 h-3.5 text-[#F6D582]" /> : <Moon className="w-3.5 h-3.5 text-[#6972B9]" />}
+                {isDark ? <Sun className="w-4 h-4 text-[#FFD45C]" /> : <Moon className="w-4 h-4 text-[#6F54E8]" />}
               </button>
               <button
                 onClick={toggleLang}
-                className={`px-2 py-1 rounded-xl border text-[11px] font-black flex items-center gap-1 ${
-                  isDark ? 'bg-[#1E2536] border-white/10' : 'bg-white border-slate-200'
+                className={`px-2.5 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1 ${
+                  isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'
                 }`}
               >
-                <Globe className="w-3 h-3 text-[#7CCBB3]" />
+                <Globe className="w-3.5 h-3.5 text-[#43E6BA]" />
                 <span>{save.lang === 'ar' ? 'EN' : 'ع'}</span>
               </button>
             </div>
@@ -120,11 +118,11 @@ function GameShell() {
         {screen === 'store' && <StoreVipView />}
         {screen === 'spin' && <DailySpinView />}
 
-        {/* Bottom Navigation Bar (shown on menu screens) */}
+        {/* Larger, Crisp Bottom Navigation Bar */}
         {screen !== 'play' && (
           <nav
-            className={`absolute bottom-0 inset-x-0 px-2 py-2 border-t grid grid-cols-5 gap-1 backdrop-blur-md ${
-              isDark ? 'bg-[#1A202E]/95 border-white/10' : 'bg-white/95 border-slate-200'
+            className={`absolute bottom-0 inset-x-0 px-2 py-2.5 border-t grid grid-cols-5 gap-1 backdrop-blur-md ${
+              isDark ? 'bg-[#1D273D]/95 border-white/15' : 'bg-white/95 border-slate-300'
             }`}
           >
             {[
@@ -141,21 +139,24 @@ function GameShell() {
                   key={item.id}
                   onClick={() => navigate(item.id)}
                   className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
-                    active ? 'bg-[#7CCBB3]/20 text-[#7CCBB3]' : 'opacity-65 hover:opacity-100'
+                    active ? 'bg-[#43E6BA]/25 text-[#43E6BA]' : 'opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <Icon className="w-4 h-4 mb-0.5" />
-                  <span className="text-[10px] font-extrabold truncate max-w-full">{item.label}</span>
+                  <Icon className="w-5 h-5 mb-0.5" strokeWidth={2.3} />
+                  <span className="text-[11px] font-black truncate max-w-full">{item.label}</span>
                 </button>
               );
             })}
           </nav>
         )}
 
-        {/* Cozy Toast Notification */}
+        {/* Interactive Rewarded Ad Modal */}
+        <RewardedAdModal />
+
+        {/* Crisp Toast Notification */}
         {toast && (
-          <div className="pointer-events-none absolute top-14 inset-x-4 z-50 flex justify-center animate-gentle-pop">
-            <div className="px-4 py-2 rounded-2xl bg-[#7CCBB3] text-[#14231F] font-black text-xs shadow-xl text-center">
+          <div className="pointer-events-none absolute top-16 inset-x-4 z-50 flex justify-center animate-gentle-pop">
+            <div className="px-4 py-2.5 rounded-2xl bg-[#43E6BA] text-[#0B241D] font-black text-sm shadow-xl text-center">
               {toast.msg}
             </div>
           </div>

@@ -10,8 +10,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "theme_color": "#161B26",
-  "background_color": "#161B26",
+  "theme_color": "#1B2438",
+  "background_color": "#1B2438",
   "categories": ["games", "arcade", "puzzle", "casual"],
   "prefer_related_applications": false,
   "icons": [
