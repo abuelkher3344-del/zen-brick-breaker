@@ -54,10 +54,10 @@ export default function HomeHub() {
 
   return (
     <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-8 py-4 md:py-6 pb-28 md:pb-32">
-      <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
       {/* Bright High-Contrast Hero Card */}
       <div
-        className={`md:col-span-7 lg:col-span-7 rounded-3xl p-5 md:p-6 border relative overflow-hidden shadow-lg flex flex-col justify-between ${
+        className={`lg:col-span-7 rounded-3xl p-5 md:p-6 border relative overflow-hidden shadow-lg flex flex-col justify-between ${
           isDark
             ? 'bg-gradient-to-br from-[#293856] via-[#22304B] to-[#1D3540] border-white/15'
             : 'bg-gradient-to-br from-[#FFFFFF] via-[#FFFBF2] to-[#E6FAF3] border-slate-200'
@@ -132,8 +132,8 @@ export default function HomeHub() {
         </div>
       </div>
 
-      {/* Tablet Right Column: Rewarded Ad Banner + Daily Chest + Boss Arena */}
-      <div className="md:col-span-5 lg:col-span-5 flex flex-col gap-4">
+      {/* Tablet Landscape Right Column: Rewarded Ad Banner + Daily Chest + Boss Arena */}
+      <div className="lg:col-span-5 flex flex-col gap-4">
       {/* Prominent Rewarded Ad Free Gift Banner */}
       <button
         onClick={handleWatchAdBonus}
@@ -202,8 +202,8 @@ export default function HomeHub() {
       </div>
       </div>
 
-      {/* Daily Missions — Full-Width 3-Column Grid on Tablets */}
-      <div className={`md:col-span-12 rounded-3xl p-4 md:p-6 border space-y-3.5 ${cardClass}`}>
+      {/* Daily Missions — Full-Width on Portrait Tablet, 3-Column Grid on Landscape Tablet */}
+      <div className={`lg:col-span-12 rounded-3xl p-4 md:p-6 border space-y-3.5 ${cardClass}`}>
         <div className="flex items-center justify-between">
           <h2 className="text-base md:text-lg font-black flex items-center gap-2">
             <Zap className="w-5 h-5 md:w-6 md:h-6 text-[#FFAC63]" />
@@ -215,7 +215,7 @@ export default function HomeHub() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 md:gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5 md:gap-4">
           {DAILY_MISSIONS_TEMPLATE.map((tpl) => {
             const st = save.missions.find((m) => m.id === tpl.id) || { progress: 0, claimed: false };
             const pct = Math.min(100, Math.round((st.progress / tpl.target) * 100));
@@ -228,7 +228,7 @@ export default function HomeHub() {
                 }`}
               >
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm md:text-base font-extrabold truncate">{isAr ? tpl.titleAr : tpl.titleEn}</div>
+                  <div className="text-sm md:text-base font-extrabold leading-snug">{isAr ? tpl.titleAr : tpl.titleEn}</div>
                   <div className="flex items-center gap-2 mt-2">
                     <div className={`flex-1 h-2.5 rounded-full overflow-hidden ${isDark ? 'bg-white/15' : 'bg-slate-300'}`}>
                       <div className="h-full rounded-full bg-[#43E6BA]" style={{ width: `${pct}%` }} />
