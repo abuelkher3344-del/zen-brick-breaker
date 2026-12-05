@@ -39,19 +39,19 @@ export default function BallShopView() {
   const starterCost = 220 * save.starterBallsLevel;
 
   return (
-    <div className="cozy-scroll flex-1 px-4 py-4 space-y-4 pb-24">
+    <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-8 py-4 md:py-6 space-y-4 md:space-y-5 pb-28 md:pb-32">
       <div>
-        <h2 className="text-xl font-black flex items-center gap-2">
-          <Sparkles className="w-6 h-6 text-[#FFD45C]" />
+        <h2 className="text-xl md:text-2xl font-black flex items-center gap-2">
+          <Sparkles className="w-6 h-6 md:w-7 md:h-7 text-[#FFD45C]" />
           {isAr ? 'متجر الكور والترقيات (16 شكلاً)' : 'Ball Skins & Upgrades (16)'}
         </h2>
-        <p className="text-sm font-semibold opacity-80 mt-0.5">
+        <p className="text-sm md:text-base font-semibold opacity-80 mt-0.5">
           {isAr ? 'خصّص كرتك بألوان مشرقة وذيول ناعمة ورقّي قوة الضربة!' : 'Unlock vibrant matte balls, trails, and boost hit power!'}
         </p>
       </div>
 
       {/* Ball Power & Starter Balls Upgrades */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:gap-5">
         <div className={`p-4 rounded-2xl border space-y-2 ${cardClass}`}>
           <div className="flex items-center justify-between text-sm font-black">
             <span>{t.powerUpgrade}</span>
@@ -89,8 +89,8 @@ export default function BallShopView() {
         </div>
       </div>
 
-      {/* 16 Skins Grid */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* 16 Skins Responsive Grid across Phones & Tablets */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
         {BALL_SKINS.map((skin) => {
           const unlocked = save.unlockedSkins.includes(skin.id);
           const equipped = save.equippedSkin === skin.id;

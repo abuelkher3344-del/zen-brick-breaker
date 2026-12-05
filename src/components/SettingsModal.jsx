@@ -64,7 +64,7 @@ export default function SettingsModal() {
         if (e.target === e.currentTarget) setSettingsOpen(false);
       }}
     >
-      <div className={`w-full max-w-sm max-h-[88%] flex flex-col rounded-3xl border-2 shadow-2xl overflow-hidden animate-gentle-pop ${cardBg}`}>
+      <div className={`w-full max-w-md md:max-w-lg max-h-[88%] flex flex-col rounded-3xl border-2 shadow-2xl overflow-hidden animate-gentle-pop ${cardBg}`}>
         {/* Modal Header */}
         <div className={`px-5 py-4 border-b flex items-center justify-between shrink-0 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
           <div className="flex items-center gap-2.5">

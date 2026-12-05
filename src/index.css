@@ -6,8 +6,10 @@
   html,
   body,
   #root {
-    height: 100%;
     width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -15,6 +17,11 @@
     -webkit-tap-highlight-color: transparent;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  /* Fluid proportional root font scaling for tablets & large screens */
+  html {
+    font-size: clamp(15px, 1.15vw + 11px, 19px);
   }
 
   html[lang='ar'] body {
@@ -26,8 +33,17 @@
   }
 }
 
-/* Portrait-locked smooth mobile shell */
+/* Full-bleed responsive game shell & 60 FPS canvas */
+.app-fullscreen-shell {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+}
+
 .game-canvas {
+  width: 100%;
+  height: 100%;
   touch-action: none;
   display: block;
 }
@@ -39,11 +55,11 @@
 }
 
 .cozy-scroll::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .cozy-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 999px;
 }
 

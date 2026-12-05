@@ -46,6 +46,7 @@ export default function GamePlayView() {
     showToast,
   } = useGame();
 
+  const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const isDark = save.theme === 'dark';
@@ -110,10 +111,19 @@ export default function GamePlayView() {
 
     const onResize = () => engine.resize();
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+      ro = new ResizeObserver(() => engine.resize());
+      ro.observe(containerRef.current);
+    }
 
     return () => {
       if (bossTimer) clearTimeout(bossTimer);
+      if (ro) ro.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
       engine.destroy();
       engineRef.current = null;
     };
@@ -215,26 +225,26 @@ export default function GamePlayView() {
 
   return (
     <div className="flex flex-col h-full w-full relative">
-      {/* Bright High-Contrast Gameplay Top HUD */}
-      <div className={`px-3 pt-2.5 pb-2.5 border-b ${isDark ? 'bg-[#1B2438] border-white/10' : 'bg-[#FAF7F0] border-slate-300/70'}`}>
-        <div className="flex items-center justify-between gap-2">
+      {/* Full-Width Responsive Gameplay Top HUD */}
+      <div className={`w-full px-3 sm:px-5 md:px-6 pt-2.5 pb-2.5 md:py-3.5 border-b shrink-0 ${isDark ? 'bg-[#1B2438] border-white/10' : 'bg-[#FAF7F0] border-slate-300/70'}`}>
+        <div className="flex items-center justify-between gap-2 md:gap-4">
           <button
             onClick={() => navigate('home')}
-            className={`p-2.5 rounded-2xl border ${cardBg} active:scale-95 transition`}
+            className={`p-2.5 md:p-3 rounded-2xl border ${cardBg} active:scale-95 transition`}
             aria-label={t.home}
           >
-            <Home className="w-5 h-5" />
+            <Home className="w-5 h-5 md:w-6 md:h-6" />
           </button>
 
           <div className="flex-1 text-center">
-            <div className="flex items-center justify-center gap-2 text-sm font-black">
-              {hud.bossMaxHp > 0 && <Crown className="w-4 h-4 text-[#FFD45C]" />}
+            <div className="flex items-center justify-center gap-2 text-sm md:text-lg font-black">
+              {hud.bossMaxHp > 0 && <Crown className="w-4 h-4 md:w-5 md:h-5 text-[#FFD45C]" />}
               <span>{modeTitle}</span>
               <span className="opacity-45">•</span>
               <span className="font-mono text-[#43E6BA]">{hud.score}</span>
             </div>
             {playConfig.mode !== 'endless' && (
-              <div className={`mt-1.5 h-2 w-full max-w-[200px] mx-auto rounded-full overflow-hidden ${isDark ? 'bg-white/15' : 'bg-slate-300'}`}>
+              <div className={`mt-1.5 h-2 md:h-2.5 w-full max-w-[220px] md:max-w-[360px] mx-auto rounded-full overflow-hidden ${isDark ? 'bg-white/15' : 'bg-slate-300'}`}>
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
@@ -283,8 +293,8 @@ export default function GamePlayView() {
         </div>
       </div>
 
-      {/* 60 FPS Canvas Arena */}
-      <div className="flex-1 relative overflow-hidden">
+      {/* 60 FPS Full-Bleed Dynamic Canvas Arena */}
+      <div ref={containerRef} className="flex-1 w-full min-h-0 relative overflow-hidden">
         <canvas
           ref={canvasRef}
           className="game-canvas w-full h-full cursor-crosshair"
@@ -343,9 +353,9 @@ export default function GamePlayView() {
         )}
       </div>
 
-      {/* Oversized, Crisp, High-Contrast Bottom Boosters Bar */}
-      <div className={`px-2.5 py-3 border-t ${isDark ? 'bg-[#1D273D] border-white/10' : 'bg-[#EFE9DC] border-slate-300'}`}>
-        <div className="grid grid-cols-4 gap-2">
+      {/* Full-Width Oversized Crisp Bottom Boosters Bar */}
+      <div className={`w-full px-2.5 sm:px-5 md:px-7 py-3 md:py-4 border-t shrink-0 ${isDark ? 'bg-[#1D273D] border-white/10' : 'bg-[#EFE9DC] border-slate-300'}`}>
+        <div className="grid grid-cols-4 gap-2 sm:gap-3 md:gap-4">
           {[
             { key: 'clearRow', label: t.clearRow, labelAr: 'تدمير الصف', labelEn: 'Clear Row', icon: Trash2, accent: '#FFAC63', bg: 'from-[#FFAC63]/20 to-[#FFAC63]/5' },
             { key: 'doubleBalls', label: t.doubleBalls, labelAr: 'مضاعفة ×2', labelEn: '2x Balls', icon: CopyPlus, accent: '#43E6BA', bg: 'from-[#43E6BA]/20 to-[#43E6BA]/5', active: hud.doubleActive },
@@ -385,7 +395,7 @@ export default function GamePlayView() {
       {/* Stage Victory Modal with Rewarded Ad 2x Coins */}
       {victoryInfo && (
         <div className="absolute inset-0 z-30 bg-[#0D1322]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`w-full max-w-sm rounded-3xl p-6 border text-center space-y-4 shadow-2xl animate-gentle-pop ${cardBg}`}>
+          <div className={`w-full max-w-sm md:max-w-md rounded-3xl p-6 border text-center space-y-4 shadow-2xl animate-gentle-pop ${cardBg}`}>
             <div className="flex justify-center gap-2">
               {[1, 2, 3].map((st) => (
                 <Star
@@ -450,7 +460,7 @@ export default function GamePlayView() {
       {/* Game Over Modal with Free Ad Revive (+5 Balls) & Gems Revive */}
       {gameOverInfo && (
         <div className="absolute inset-0 z-30 bg-[#0D1322]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`w-full max-w-sm rounded-3xl p-6 border text-center space-y-4 shadow-2xl animate-gentle-pop ${cardBg}`}>
+          <div className={`w-full max-w-sm md:max-w-md rounded-3xl p-6 border text-center space-y-4 shadow-2xl animate-gentle-pop ${cardBg}`}>
             <Sparkles className="w-11 h-11 text-[#FF739B] mx-auto" />
             <div>
               <h3 className="text-xl font-black">{t.gameOverTitle}</h3>

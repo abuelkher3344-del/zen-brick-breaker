@@ -134,14 +134,14 @@ export default function StoreVipView() {
   const cardClass = isDark ? 'cozy-card-dark text-white' : 'cozy-card-light text-[#182234]';
 
   return (
-    <div className="cozy-scroll flex-1 px-4 py-4 space-y-4 pb-24">
+    <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-8 py-4 md:py-6 space-y-4 md:space-y-5 pb-28 md:pb-32">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-xl font-black flex items-center gap-2">
-            <ShoppingBag className="w-6 h-6 text-[#FFAC63]" />
+          <h2 className="text-xl md:text-2xl font-black flex items-center gap-2">
+            <ShoppingBag className="w-6 h-6 md:w-7 md:h-7 text-[#FFAC63]" />
             {isAr ? 'متجر الحزم وعضوية VIP' : 'Store Packs & VIP Pass'}
           </h2>
-          <p className="text-sm font-semibold opacity-80 mt-0.5">
+          <p className="text-sm md:text-base font-semibold opacity-80 mt-0.5">
             {isAr
               ? 'مشتريات محمية وآمنة حصراً عبر Google Play Billing الرسمي.'
               : 'Secure in-app purchases exclusively via Google Play Billing.'}
@@ -209,8 +209,8 @@ export default function StoreVipView() {
         </button>
       </div>
 
-      {/* Paid Packs & Locked VIP Pass */}
-      <div className="space-y-3">
+      {/* Paid Packs & Locked VIP Pass — Full-Width 2-Column Grid on Tablets */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-5">
         {STORE_PACKS.map((pack) => {
           const isVip = pack.type === 'vip';
           const alreadyVip = isVip && save.vip;
@@ -289,7 +289,7 @@ export default function StoreVipView() {
       {/* Official Google Play Only Notice Modal (Zero Free Grant!) */}
       {playStoreDialog && (
         <div className="fixed inset-0 z-50 bg-[#0A101E]/85 backdrop-blur-md flex items-center justify-center p-5">
-          <div className="w-full max-w-xs rounded-3xl bg-[#222E47] border-2 border-[#FFD45C]/55 text-white p-6 space-y-4 shadow-2xl animate-gentle-pop text-center">
+          <div className="w-full max-w-sm md:max-w-md rounded-3xl bg-[#222E47] border-2 border-[#FFD45C]/55 text-white p-6 space-y-4 shadow-2xl animate-gentle-pop text-center">
             <div className="flex justify-end -mt-2 -me-2">
               <button
                 onClick={() => setPlayStoreDialog(null)}

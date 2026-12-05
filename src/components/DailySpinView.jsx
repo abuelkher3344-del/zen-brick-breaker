@@ -88,22 +88,23 @@ export default function DailySpinView() {
   const spinTransition = spinning ? 'transform 3.8s cubic-bezier(0.14, 0.74, 0.12, 0.99)' : 'none';
 
   return (
-    <div className="cozy-scroll flex-1 px-4 py-4 space-y-4 pb-24">
+    <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-8 py-4 md:py-6 space-y-4 md:space-y-5 pb-28 md:pb-32">
       <div className="text-center">
-        <h2 className="text-xl font-black flex items-center justify-center gap-2">
-          <Disc className="w-6 h-6 text-[#FFD45C]" />
+        <h2 className="text-xl md:text-2xl font-black flex items-center justify-center gap-2">
+          <Disc className="w-6 h-6 md:w-7 md:h-7 text-[#FFD45C]" />
           {isAr ? 'عجلة الحظ اليومية والصناديق' : 'Daily Lucky Wheel & Chests'}
         </h2>
-        <p className="text-sm font-bold opacity-80 mt-0.5">
+        <p className="text-sm md:text-base font-bold opacity-80 mt-0.5">
           {isAr
             ? `لفات مجانية متبقية اليوم: ${Math.max(0, maxFreeSpins - usedFree)} / ${maxFreeSpins}`
             : `Free spins left today: ${Math.max(0, maxFreeSpins - usedFree)} / ${maxFreeSpins}`}
         </p>
       </div>
 
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-start">
       {/* High-Contrast Luxury Readable Circular Lucky Wheel */}
-      <div className={`rounded-3xl p-4 sm:p-5 border flex flex-col items-center space-y-4 ${cardClass}`}>
-        <div className="relative w-[308px] h-[308px] sm:w-[324px] sm:h-[324px] flex items-center justify-center">
+      <div className={`lg:col-span-7 rounded-3xl p-4 sm:p-6 border flex flex-col items-center space-y-4 ${cardClass}`}>
+        <div className="relative w-[308px] h-[308px] sm:w-[340px] sm:h-[340px] md:w-[380px] md:h-[380px] flex items-center justify-center">
           {/* Prominent Golden Pointer Arrow at Top */}
           <div className="absolute -top-2.5 z-20 flex flex-col items-center drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)]">
             <svg width="36" height="34" viewBox="0 0 36 34">
@@ -307,7 +308,7 @@ export default function DailySpinView() {
       </div>
 
       {/* 7-Day Chest Tracker */}
-      <div className={`rounded-3xl p-4 border space-y-3 ${cardClass}`}>
+      <div className={`lg:col-span-5 rounded-3xl p-4 md:p-6 border space-y-4 ${cardClass}`}>
         <div className="flex items-center justify-between">
           <div className="text-base font-black flex items-center gap-2">
             <Gift className="w-5 h-5 text-[#FFD45C]" />
@@ -344,6 +345,7 @@ export default function DailySpinView() {
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );

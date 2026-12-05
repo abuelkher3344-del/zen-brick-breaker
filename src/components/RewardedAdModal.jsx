@@ -184,7 +184,7 @@ export default function RewardedAdModal() {
       {/* Full-Screen Animated Video Ad Showcase Stage */}
       <div className="flex-1 px-5 py-3 flex flex-col items-center justify-center relative">
         <div
-          className="w-full max-w-sm rounded-[28px] p-6 border border-white/20 shadow-2xl relative overflow-hidden text-center space-y-4 transition-all duration-700"
+          className="w-full max-w-md md:max-w-lg rounded-[28px] p-6 md:p-8 border border-white/20 shadow-2xl relative overflow-hidden text-center space-y-4 transition-all duration-700"
           style={{
             background: `linear-gradient(145deg, ${scene.accentFrom}, ${scene.accentTo})`,
           }}
@@ -225,7 +225,7 @@ export default function RewardedAdModal() {
         </div>
 
         {/* Reward Summary Card */}
-        <div className="mt-4 w-full max-w-sm rounded-2xl bg-[#162033] border border-white/15 p-4 flex items-center gap-3">
+        <div className="mt-4 w-full max-w-md md:max-w-lg rounded-2xl bg-[#162033] border border-white/15 p-4 flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#FFD45C]/20 border border-[#FFD45C]/45 flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5 text-[#FFD45C]" />
           </div>

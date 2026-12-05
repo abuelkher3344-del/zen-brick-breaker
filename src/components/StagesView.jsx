@@ -27,23 +27,23 @@ export default function StagesView() {
   const cardClass = isDark ? 'cozy-card-dark text-white' : 'cozy-card-light text-[#182234]';
 
   return (
-    <div className="cozy-scroll flex-1 px-4 py-4 space-y-4 pb-24">
+    <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-8 py-4 md:py-6 space-y-4 md:space-y-5 pb-28 md:pb-32">
       <div>
-        <h2 className="text-xl font-black flex items-center gap-2">
-          <Grid className="w-6 h-6 text-[#43E6BA]" />
+        <h2 className="text-xl md:text-2xl font-black flex items-center gap-2">
+          <Grid className="w-6 h-6 md:w-7 md:h-7 text-[#43E6BA]" />
           {isAr ? 'خريطة المراحل (160 مرحلة + زعماء)' : '160+ Stages & Bosses'}
         </h2>
-        <p className="text-sm font-semibold opacity-80 mt-0.5">
+        <p className="text-sm md:text-base font-semibold opacity-80 mt-0.5">
           {isAr ? 'كل مرحلة عاشرة (10، 20، 30...) تحمل معركة زعيم خاصة!' : 'Every 10th level features an armored Boss Battle!'}
         </p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap md:flex-nowrap gap-2 overflow-x-auto pb-1">
         {CHAPTERS.map((c) => (
           <button
             key={c.id}
             onClick={() => setChapterIdx(c.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap border transition ${
+            className={`px-3.5 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-black whitespace-nowrap border transition ${
               chapterIdx === c.id ? 'bg-[#43E6BA] text-[#0B241D] border-[#43E6BA]' : cardClass
             }`}
           >
@@ -52,7 +52,7 @@ export default function StagesView() {
         ))}
       </div>
 
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2.5 md:gap-3.5">
         {nums.map((num) => {
           const isBoss = num % 10 === 0;
           const unlocked = num <= save.maxUnlockedStage || num === 10;

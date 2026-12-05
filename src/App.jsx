@@ -49,26 +49,22 @@ function GameShell() {
 
   return (
     <div
-      className={`h-full w-full flex justify-center transition-colors duration-300 ${
-        isDark ? 'bg-[#121929] text-white' : 'bg-[#EAE3D2] text-[#182234]'
+      className={`app-fullscreen-shell flex flex-col relative overflow-hidden transition-colors duration-300 ${
+        isDark ? 'bg-[#1B2438] text-white' : 'bg-[#FAF7F0] text-[#182234]'
       }`}
     >
-      <div
-        className={`w-full max-w-[460px] h-full flex flex-col relative overflow-hidden shadow-2xl ${
-          isDark ? 'bg-[#1B2438]' : 'bg-[#FAF7F0]'
-        }`}
-      >
-        {/* Crisp High-Contrast Top Currency & Pro Settings Bar */}
+      <div className="w-full max-w-full flex-1 min-h-0 flex flex-col relative overflow-hidden">
+        {/* Full-Width Responsive Top Currency & Pro Settings Bar */}
         {screen !== 'play' && (
           <header
-            className={`px-3.5 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${
+            className={`w-full px-3.5 sm:px-5 md:px-7 py-3 md:py-3.5 border-b flex items-center justify-between gap-2 shrink-0 ${
               isDark ? 'bg-[#1B2438] border-white/10' : 'bg-[#FAF7F0] border-slate-300/70'
             }`}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 md:gap-3">
               <button
                 onClick={() => navigate('store')}
-                className={`px-3 py-1.5 rounded-full border text-sm font-black font-mono flex items-center gap-1.5 shadow-sm ${
+                className={`px-3 md:px-4 py-1.5 md:py-2 rounded-full border text-sm md:text-base font-black font-mono flex items-center gap-1.5 shadow-sm ${
                   isDark ? 'bg-[#263450] border-white/15 text-[#FFD45C]' : 'bg-white border-slate-300 text-amber-700'
                 }`}
               >
@@ -77,7 +73,7 @@ function GameShell() {
               </button>
               <button
                 onClick={() => navigate('store')}
-                className={`px-3 py-1.5 rounded-full border text-sm font-black font-mono flex items-center gap-1.5 shadow-sm ${
+                className={`px-3 md:px-4 py-1.5 md:py-2 rounded-full border text-sm md:text-base font-black font-mono flex items-center gap-1.5 shadow-sm ${
                   isDark ? 'bg-[#263450] border-white/15 text-[#C7B6FF]' : 'bg-white border-slate-300 text-indigo-700'
                 }`}
               >
@@ -86,45 +82,45 @@ function GameShell() {
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 md:gap-2.5">
               <button
                 onClick={toggleSound}
-                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
+                className={`p-2 md:p-2.5 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title="Sound"
                 aria-label="Sound"
               >
                 {save.soundEnabled && (save.sfxVolume ?? 0.85) > 0 ? (
-                  <Volume2 className="w-4 h-4 text-[#43E6BA]" />
+                  <Volume2 className="w-4 h-4 md:w-5 md:h-5 text-[#43E6BA]" />
                 ) : (
-                  <VolumeX className="w-4 h-4 opacity-50" />
+                  <VolumeX className="w-4 h-4 md:w-5 md:h-5 opacity-50" />
                 )}
               </button>
               <button
                 onClick={toggleTheme}
-                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
+                className={`p-2 md:p-2.5 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'}`}
                 title={isDark ? t.cozyLight : t.cozyDark}
                 aria-label="Theme"
               >
-                {isDark ? <Sun className="w-4 h-4 text-[#FFD45C]" /> : <Moon className="w-4 h-4 text-[#6F54E8]" />}
+                {isDark ? <Sun className="w-4 h-4 md:w-5 md:h-5 text-[#FFD45C]" /> : <Moon className="w-4 h-4 md:w-5 md:h-5 text-[#6F54E8]" />}
               </button>
               <button
                 onClick={toggleLang}
-                className={`px-2.5 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1 ${
+                className={`px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl border text-xs md:text-sm font-black flex items-center gap-1 ${
                   isDark ? 'bg-[#263450] border-white/15' : 'bg-white border-slate-300'
                 }`}
                 aria-label="Language"
               >
-                <Globe className="w-3.5 h-3.5 text-[#43E6BA]" />
+                <Globe className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#43E6BA]" />
                 <span>{save.lang === 'ar' ? 'EN' : 'ع'}</span>
               </button>
               <button
                 id="open-settings-btn"
                 onClick={() => setSettingsOpen(true)}
-                className={`p-2 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15 text-[#FFAC63]' : 'bg-white border-slate-300 text-slate-700'} active:scale-95 transition`}
+                className={`p-2 md:p-2.5 rounded-xl border ${isDark ? 'bg-[#263450] border-white/15 text-[#FFAC63]' : 'bg-white border-slate-300 text-slate-700'} active:scale-95 transition`}
                 title={t.settings}
                 aria-label={t.settings}
               >
-                <Settings className="w-4 h-4" />
+                <Settings className="w-4 h-4 md:w-5 md:h-5" />
               </button>
             </div>
           </header>
@@ -138,10 +134,11 @@ function GameShell() {
         {screen === 'store' && <StoreVipView />}
         {screen === 'spin' && <DailySpinView />}
 
-        {/* Larger, Crisp Bottom Navigation Bar */}
+        {/* Full-Width Pinned Bottom Navigation Bar across Phones & Tablets */}
         {screen !== 'play' && (
           <nav
-            className={`absolute bottom-0 inset-x-0 px-2 py-2.5 border-t grid grid-cols-5 gap-1 backdrop-blur-md ${
+            id="bottom-nav-bar"
+            className={`fixed bottom-0 inset-x-0 w-full z-30 px-2 sm:px-4 md:px-8 py-2.5 md:py-3 border-t grid grid-cols-5 gap-1.5 md:gap-4 backdrop-blur-md ${
               isDark ? 'bg-[#1D273D]/95 border-white/15' : 'bg-white/95 border-slate-300'
             }`}
           >
@@ -158,12 +155,12 @@ function GameShell() {
                 <button
                   key={item.id}
                   onClick={() => navigate(item.id)}
-                  className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+                  className={`flex flex-col items-center justify-center py-1.5 md:py-2 rounded-2xl transition ${
                     active ? 'bg-[#43E6BA]/25 text-[#43E6BA]' : 'opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <Icon className="w-5 h-5 mb-0.5" strokeWidth={2.3} />
-                  <span className="text-[11px] font-black truncate max-w-full">{item.label}</span>
+                  <Icon className="w-5 h-5 md:w-6 md:h-6 mb-0.5" strokeWidth={2.3} />
+                  <span className="text-[11px] sm:text-xs md:text-sm font-black truncate max-w-full">{item.label}</span>
                 </button>
               );
             })}

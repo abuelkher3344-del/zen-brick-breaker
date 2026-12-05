@@ -216,10 +216,20 @@ export class ZenPhysicsEngine {
   }
 
   resize() {
-    const rect = this.canvas.parentElement?.getBoundingClientRect();
-    if (!rect || rect.width < 100 || rect.height < 160) return;
-    this.width = Math.floor(rect.width);
-    this.height = Math.floor(rect.height);
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+    const nextW = Math.floor(parent.clientWidth || parent.getBoundingClientRect().width);
+    const nextH = Math.floor(parent.clientHeight || parent.getBoundingClientRect().height);
+    if (nextW < 100 || nextH < 160) return;
+
+    const prevW = this.width || nextW;
+    const prevH = this.height || nextH;
+    const prevPadX = this.padX || 10;
+    const prevUsableW = Math.max(1, prevW - prevPadX * 2);
+    const prevLaunchRatio = Math.max(0.05, Math.min(0.95, (this.launchX - prevPadX) / prevUsableW));
+
+    this.width = nextW;
+    this.height = nextH;
     const { dprCap } = this.getQualityScale();
     this.dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     this.canvas.width = Math.floor(this.width * this.dpr);
@@ -227,15 +237,40 @@ export class ZenPhysicsEngine {
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
 
-    this.padX = Math.max(8, Math.floor(this.width * 0.025));
-    const usableW = this.width - this.padX * 2;
+    this.topOffset = Math.max(12, Math.round(this.height * 0.018));
+    this.floorY = this.height - Math.max(30, Math.round(this.height * 0.045));
+    const usableH = Math.max(160, this.floorY - this.topOffset - 22);
+
+    // On Portrait Phones & Portrait Tablets: playfield spans 100% edge-to-edge!
+    // On Wide Landscape Tablets: full-bleed background fills 100% width with balanced brick grid aspect ratio.
+    const defaultPad = Math.max(8, Math.floor(this.width * 0.022));
+    const maxBalancedGridW = Math.floor(usableH * 1.18);
+    if (this.width - defaultPad * 2 > maxBalancedGridW && this.width > this.height * 1.08) {
+      this.padX = Math.max(defaultPad, Math.floor((this.width - maxBalancedGridW) / 2));
+    } else {
+      this.padX = defaultPad;
+    }
+
+    const usableW = Math.max(120, this.width - this.padX * 2);
     this.cellW = usableW / this.cols;
-    this.topOffset = 12;
-    this.floorY = this.height - 28;
-    const usableH = this.floorY - this.topOffset - 22;
     this.cellH = Math.min(this.cellW * 0.88, usableH / this.maxRows);
-    this.ballRadius = Math.max(6, Math.min(8.5, this.cellW * 0.145));
-    this.launchX = Math.max(this.padX + 20, Math.min(this.width - this.padX - 20, this.launchX || this.width / 2));
+    this.ballRadius = Math.max(6.5, Math.min(13, Math.min(this.cellW, this.cellH) * 0.165));
+
+    // Preserve proportional launcher & active ball coordinates on rotation/resize
+    const mappedLaunchX = this.padX + prevLaunchRatio * usableW;
+    this.launchX = Math.max(this.padX + 20, Math.min(this.width - this.padX - 20, mappedLaunchX));
+    if (this.nextLaunchX !== null) {
+      const nextRatio = Math.max(0.05, Math.min(0.95, (this.nextLaunchX - prevPadX) / prevUsableW));
+      this.nextLaunchX = Math.max(this.padX + 20, Math.min(this.width - this.padX - 20, this.padX + nextRatio * usableW));
+    }
+    if (this.balls.length > 0 && prevW > 0 && prevH > 0) {
+      for (const b of this.balls) {
+        const bxRatio = (b.x - prevPadX) / prevUsableW;
+        const byRatio = b.y / prevH;
+        b.x = Math.max(this.padX + this.ballRadius, Math.min(this.width - this.padX - this.ballRadius, this.padX + bxRatio * usableW));
+        b.y = Math.max(this.topOffset + this.ballRadius, Math.min(this.floorY - 2, byRatio * this.height));
+      }
+    }
   }
 
   getEntityRect(ent) {
@@ -329,16 +364,26 @@ export class ZenPhysicsEngine {
     this.endlessWave += 1;
   }
 
+  clientToCanvas(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? this.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? this.height / rect.height : 1;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    };
+  }
+
   // Seamless Dual-Mode Pointer Controls (Direct Forward Aim OR Pull-Back Slingshot + Sensitivity Smoothing)
   handlePointerDown(clientX, clientY) {
     if (this.phase !== 'aiming') return;
     soundEngine.ensureContext();
-    const rect = this.canvas.getBoundingClientRect();
+    const pt = this.clientToCanvas(clientX, clientY);
     this.isPointerDown = true;
-    this.dragStartX = clientX - rect.left;
-    this.dragStartY = clientY - rect.top;
-    this.dragCurX = this.dragStartX;
-    this.dragCurY = this.dragStartY;
+    this.dragStartX = pt.x;
+    this.dragStartY = pt.y;
+    this.dragCurX = pt.x;
+    this.dragCurY = pt.y;
     this.usingSlingshot = this.aimControlMode === 'slingshot';
     this.updateAimFromClient(clientX, clientY, true);
     this.emitHud();
@@ -361,9 +406,9 @@ export class ZenPhysicsEngine {
   }
 
   updateAimFromClient(clientX, clientY, isInitial = false) {
-    const rect = this.canvas.getBoundingClientRect();
-    const px = clientX - rect.left;
-    const py = clientY - rect.top;
+    const pt = this.clientToCanvas(clientX, clientY);
+    const px = pt.x;
+    const py = pt.y;
     this.dragCurX = px;
     this.dragCurY = py;
 
@@ -1488,10 +1533,11 @@ export class ZenPhysicsEngine {
     }
 
     if (ent.kind === 'boss') {
-      ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
+      const bossLabelSize = Math.round(Math.max(13, Math.min(22, this.cellH * 0.28)));
+      ctx.font = `900 ${bossLabelSize}px "Plus Jakarta Sans", sans-serif`;
       ctx.fillStyle = '#FFE082';
       ctx.textAlign = 'center';
-      ctx.fillText('👑 BOSS', r.x + r.w / 2, r.y + 20);
+      ctx.fillText('👑 BOSS', r.x + r.w / 2, r.y + Math.max(20, bossLabelSize + 8));
 
       const barW = r.w - 22;
       const pct = Math.max(0, Math.min(1, ent.hp / ent.maxHp));
@@ -1503,15 +1549,20 @@ export class ZenPhysicsEngine {
       ctx.fill();
     }
 
+    const brickFontSize = Math.round(Math.max(15, Math.min(30, this.cellH * 0.42)));
+    const bossFontSize = Math.round(Math.max(25, Math.min(48, this.cellH * 0.68)));
     let tx = r.x + r.w / 2;
-    let ty = r.y + r.h / 2 + 6;
+    let ty = r.y + r.h / 2 + Math.round((ent.kind === 'boss' ? bossFontSize : brickFontSize) * 0.36);
     if (ent.kind === 'tri_tl') { tx = r.x + r.w * 0.34; ty = r.y + r.h * 0.44; }
     if (ent.kind === 'tri_tr') { tx = r.x + r.w * 0.66; ty = r.y + r.h * 0.44; }
     if (ent.kind === 'tri_bl') { tx = r.x + r.w * 0.34; ty = r.y + r.h * 0.76; }
     if (ent.kind === 'tri_br') { tx = r.x + r.w * 0.66; ty = r.y + r.h * 0.76; }
 
     ctx.fillStyle = pal.text;
-    ctx.font = ent.kind === 'boss' ? '900 26px "Plus Jakarta Sans", sans-serif' : '900 16px "Plus Jakarta Sans", sans-serif';
+    ctx.font =
+      ent.kind === 'boss'
+        ? `900 ${bossFontSize}px "Plus Jakarta Sans", sans-serif`
+        : `900 ${brickFontSize}px "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(String(ent.hp), tx, ty);
     ctx.restore();
