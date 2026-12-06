@@ -1,4 +1,4 @@
-// Production Rewarded Ads Architecture (AdMob Rewarded Unit ID + H5 Games Ads + 15s Mandatory Player)
+// Clean Rewarded Ads Hook (Google AdMob Bridge + Google H5 Ads + Interactive Video Player Simulation)
 
 import { MONETIZATION_CONFIG, isConfiguredAdMobUnitId } from '../monetization-config';
 
@@ -15,16 +15,12 @@ export function detectAdsEnvironment() {
   return 'rewarded_video_player';
 }
 
-/**
- * Triggers a verified Rewarded Ad flow:
- * 1. If a native Android AdMob Rewarded Bridge is attached with a live AdMob Unit ID, delegates to AdMob SDK
- *    and ONLY fires onRewarded when the native SDK calls back with earned=true.
- * 2. If Google H5 Games Ads (adBreak) is active, launches a real H5 reward break and ONLY fires onRewarded on adViewed.
- * 3. Otherwise launches the mandatory full-screen 15-second Rewarded Video Ad Player (never grants early!).
- */
 export function launchRewardedAd({ placement, onRewarded, onDismissed, onOpenVideoPlayer }) {
   const mode = detectAdsEnvironment();
-  const { rewardedAdUnitId, mandatoryWatchSeconds } = MONETIZATION_CONFIG.adMob;
+  const { rewardedAdUnitId, simulationWatchSeconds, mandatoryWatchSeconds } = MONETIZATION_CONFIG.adMob;
+  const watchSeconds = MONETIZATION_CONFIG.googlePlayBilling.allowInstantTestSimulation
+    ? simulationWatchSeconds
+    : mandatoryWatchSeconds;
 
   if (mode === 'android_admob_bridge') {
     try {
@@ -36,9 +32,7 @@ export function launchRewardedAd({ placement, onRewarded, onDismissed, onOpenVid
       };
       window.AndroidAdBridge.showRewarded(rewardedAdUnitId, placement, callbackId);
       return;
-    } catch {
-      // Fall through cleanly to the mandatory 15-second full-screen video player
-    }
+    } catch {}
   }
 
   if (mode === 'google_h5_ads') {
@@ -57,21 +51,13 @@ export function launchRewardedAd({ placement, onRewarded, onDismissed, onOpenVid
         },
         adBreakDone: (info) => {
           if (!rewarded && info?.breakStatus !== 'dismissed') {
-            onOpenVideoPlayer({
-              adUnitId: rewardedAdUnitId,
-              durationSeconds: mandatoryWatchSeconds,
-            });
+            onOpenVideoPlayer({ adUnitId: rewardedAdUnitId, durationSeconds: watchSeconds });
           }
         },
       });
       return;
-    } catch {
-      // Fall through cleanly to the mandatory 15-second full-screen video player
-    }
+    } catch {}
   }
 
-  onOpenVideoPlayer({
-    adUnitId: rewardedAdUnitId,
-    durationSeconds: mandatoryWatchSeconds,
-  });
+  onOpenVideoPlayer({ adUnitId: rewardedAdUnitId, durationSeconds: watchSeconds });
 }

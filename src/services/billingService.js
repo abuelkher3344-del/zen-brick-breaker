@@ -1,9 +1,10 @@
-// Production Google Play Billing Service (Digital Goods API + Payment Request API)
-// Strictly disables free sandbox unlocks: purchases ONLY complete through verified Google Play Billing.
+// Clean Google Play Billing Hook (Digital Goods API + Payment Request API)
+// Uses live Google Play Billing inside Play Store TWA, with configurable Instant Test Simulation fallback.
 
 import { MONETIZATION_CONFIG } from '../monetization-config';
 
-const { paymentMethod, packageId, playStoreUrl } = MONETIZATION_CONFIG.googlePlayBilling;
+const { paymentMethod, packageId, playStoreUrl, allowInstantTestSimulation } =
+  MONETIZATION_CONFIG.googlePlayBilling;
 
 export async function detectBillingEnvironment() {
   if (typeof window !== 'undefined' && typeof window.getDigitalGoodsService === 'function') {
@@ -13,15 +14,17 @@ export async function detectBillingEnvironment() {
         return { mode: 'google_play', service, packageId, playStoreUrl };
       }
     } catch {
-      // Running in regular browser or Play Billing service unavailable
+      // Fallback gracefully outside Play Store TWA
     }
   }
-  return { mode: 'unavailable', service: null, packageId, playStoreUrl };
+  return {
+    mode: allowInstantTestSimulation ? 'instant_simulation' : 'unavailable',
+    service: null,
+    packageId,
+    playStoreUrl,
+  };
 }
 
-/**
- * Fetches localized Google Play prices for all configured SKUs when running inside Play TWA.
- */
 export async function fetchLocalizedStorePrices(skus) {
   const env = await detectBillingEnvironment();
   if (env.mode !== 'google_play' || !env.service) return {};
@@ -39,13 +42,10 @@ export async function fetchLocalizedStorePrices(skus) {
   }
 }
 
-/**
- * Restores active non-consumable / subscription purchases (such as VIP Pass) from Google Play.
- */
 export async function restoreGooglePlayPurchases() {
   const env = await detectBillingEnvironment();
   if (env.mode !== 'google_play' || !env.service || typeof env.service.listPurchases !== 'function') {
-    return { ok: false, reason: 'play_store_required', purchases: [] };
+    return { ok: false, reason: env.mode, purchases: [] };
   }
   try {
     const purchases = (await env.service.listPurchases()) || [];
@@ -55,60 +55,42 @@ export async function restoreGooglePlayPurchases() {
   }
 }
 
-/**
- * Executes a real Google Play Billing purchase via Digital Goods API + PaymentRequest.
- * NEVER grants free currency or VIP when Google Play Billing is unavailable.
- */
 export async function purchaseStorePack(pack) {
   const env = await detectBillingEnvironment();
 
-  if (env.mode !== 'google_play' || !env.service || typeof window.PaymentRequest !== 'function') {
-    return {
-      ok: false,
-      mode: 'unavailable',
-      reason: 'play_store_required',
-      playStoreUrl,
-    };
+  if (env.mode === 'google_play' && env.service && typeof window.PaymentRequest === 'function') {
+    try {
+      const details = await env.service.getDetails([pack.sku]);
+      if (details && details.length > 0) {
+        const paymentMethods = [{ supportedMethods: paymentMethod, data: { sku: pack.sku } }];
+        const request = new PaymentRequest(paymentMethods);
+        const response = await request.show();
+        const { purchaseToken } = response.details || {};
+        if (!purchaseToken) {
+          await response.complete('fail');
+          return { ok: false, mode: 'google_play', reason: 'missing_token' };
+        }
+        const isDurable = pack.type === 'vip' || pack.type === 'noads' || pack.oneTime;
+        if (!isDurable && typeof env.service.consume === 'function') {
+          await env.service.consume(purchaseToken);
+        }
+        await response.complete('success');
+        return { ok: true, mode: 'google_play', sku: pack.sku, purchaseToken };
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        return { ok: false, cancelled: true, mode: 'google_play', reason: 'cancelled' };
+      }
+      if (!allowInstantTestSimulation) {
+        return { ok: false, mode: 'google_play', reason: 'billing_error', message: err?.message || '' };
+      }
+    }
   }
 
-  try {
-    const details = await env.service.getDetails([pack.sku]);
-    if (!details || details.length === 0) {
-      return {
-        ok: false,
-        mode: 'google_play',
-        reason: 'sku_not_configured',
-        sku: pack.sku,
-      };
-    }
-
-    const paymentMethods = [{ supportedMethods: paymentMethod, data: { sku: pack.sku } }];
-    const request = new PaymentRequest(paymentMethods);
-    const response = await request.show();
-    const { purchaseToken } = response.details || {};
-
-    if (!purchaseToken) {
-      await response.complete('fail');
-      return { ok: false, mode: 'google_play', reason: 'missing_token' };
-    }
-
-    // Consume consumable items (coins, gems, bundles) so players can repurchase them.
-    // Non-consumable / subscription VIP Pass stays owned for automatic restoration.
-    if (pack.type !== 'vip' && typeof env.service.consume === 'function') {
-      await env.service.consume(purchaseToken);
-    }
-
-    await response.complete('success');
-    return { ok: true, mode: 'google_play', sku: pack.sku, purchaseToken };
-  } catch (err) {
-    if (err?.name === 'AbortError') {
-      return { ok: false, cancelled: true, mode: 'google_play', reason: 'cancelled' };
-    }
-    return {
-      ok: false,
-      mode: 'google_play',
-      reason: 'billing_error',
-      message: err?.message || 'Google Play Billing error',
-    };
+  if (allowInstantTestSimulation) {
+    await new Promise((r) => setTimeout(r, 260));
+    return { ok: true, mode: 'instant_simulation', sku: pack.sku };
   }
+
+  return { ok: false, mode: 'unavailable', reason: 'play_store_required', playStoreUrl };
 }

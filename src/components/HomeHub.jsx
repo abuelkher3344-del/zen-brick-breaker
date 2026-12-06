@@ -1,265 +1,357 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Play,
-  Calendar,
-  Infinity as InfinityIcon,
-  Gift,
-  CheckCircle2,
+  Star,
+  Lock,
   Crown,
+  Gift,
   Sparkles,
-  Grid,
-  Zap,
-  PlayCircle,
+  ChevronRight,
+  ChevronLeft,
+  Play,
+  Disc,
 } from 'lucide-react';
 import { useGame } from '../context/GameContext';
-import { DAILY_MISSIONS_TEMPLATE, getTodayDateKey } from '../data/gameCatalog';
+import { TOTAL_STAGES, isEasyRestStage, getTodayDateKey } from '../data/gameCatalog';
+
+const PAGE_SIZE = 50;
+const TOTAL_PAGES = Math.ceil(TOTAL_STAGES / PAGE_SIZE); // 60 chapters × 50 stages = 3,000 stages
 
 export default function HomeHub() {
   const {
     save,
     t,
-    navigate,
     startGame,
-    activeSkin,
-    effectiveBallDamage,
-    effectiveStarterBalls,
-    claimMission,
-    claimDailyLoginChest,
-    addCurrency,
-    addBooster,
-    watchRewardedAd,
+    openModal,
+    totalStarsEarned,
+    claimStarChest,
     showToast,
   } = useGame();
 
-  const isDark = save.theme === 'dark';
   const isAr = save.lang === 'ar';
+  const isDark = save.theme === 'dark';
   const today = getTodayDateKey();
-  const dailyChestAvailable = save.lastLoginDate !== today;
-  const dailyDone = save.dailyCompletedDate === today;
 
-  const cardClass = isDark ? 'cozy-card-dark text-white' : 'cozy-card-light text-[#182234]';
+  const currentStage = Math.max(1, Math.min(TOTAL_STAGES, save.maxUnlockedStage || 1));
+  const defaultPage = Math.floor((currentStage - 1) / PAGE_SIZE);
+  const [page, setPage] = useState(defaultPage);
 
-  const handleWatchAdBonus = () => {
-    watchRewardedAd({
-      placement: 'home_free_reward',
-      labelAr: 'هدية مجانية: +300 عملة و +10 جواهر و +1 أداة!',
-      labelEn: 'Free Gift: +300 Coins, +10 Gems & +1 Booster!',
-      onReward: () => {
-        addCurrency(300, 10);
-        addBooster('crossLaser', 1);
-        showToast(isAr ? 'مبروك! حصلت على +300 🪙 و +10 💎 و +1 ليزر!' : 'Rewarded +300 🪙, +10 💎 & +1 Laser!');
-      },
-    });
+  // Star Chest progress (every 15 stars unlocks a Star Chest)
+  const targetStars = (save.starChestsClaimed + 1) * 15;
+  const starPct = Math.min(100, Math.round((totalStarsEarned / targetStars) * 100));
+  const starChestReady = totalStarsEarned >= targetStars;
+
+  const freeSpinReady = save.lastSpinDate !== today || (save.spinsUsedToday || 0) === 0;
+  const paradeActive = (save.giftParadeStep || 0) < 5;
+  const starterAvailable = !save.starterPackBought;
+
+  const pageStart = page * PAGE_SIZE + 1;
+  const pageEnd = Math.min(TOTAL_STAGES, pageStart + PAGE_SIZE - 1);
+
+  const stageNumbers = useMemo(() => {
+    const arr = [];
+    for (let s = pageStart; s <= pageEnd; s++) arr.push(s);
+    return arr;
+  }, [pageStart, pageEnd]);
+
+  const handleStageTap = (s) => {
+    if (s <= currentStage) {
+      startGame('stage', s);
+    } else {
+      showToast(
+        isAr
+          ? `أكمل المرحلة ${currentStage} أولاً لفتح المرحلة ${s} 🔒`
+          : `Clear Stage ${currentStage} first to unlock Stage ${s} 🔒`
+      );
+    }
   };
 
   return (
-    <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-8 py-4 md:py-6 pb-28 md:pb-32">
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
-      {/* Bright High-Contrast Hero Card */}
+    <div className="flex-1 min-h-0 flex flex-col w-full overflow-hidden">
+      {/* =====================================================================
+          OFFERS & ACTIVITY ROW (Directly under Top Bar)
+          Left: Star Progress Bar + Lucky Wheel | Right: Gift Parade, VIP, +200%
+         ===================================================================== */}
       <div
-        className={`lg:col-span-7 rounded-3xl p-5 md:p-6 border relative overflow-hidden shadow-lg flex flex-col justify-between ${
-          isDark
-            ? 'bg-gradient-to-br from-[#293856] via-[#22304B] to-[#1D3540] border-white/15'
-            : 'bg-gradient-to-br from-[#FFFFFF] via-[#FFFBF2] to-[#E6FAF3] border-slate-200'
+        className={`w-full px-2.5 sm:px-4 md:px-6 py-2.5 shrink-0 border-b ${
+          isDark ? 'bg-[#171E30]/90 border-white/10' : 'bg-white/85 border-slate-300/70'
         }`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 md:gap-4">
-            <img
-              src="./icons/icon-192x192.png"
-              alt="Zen Brick Breaker"
-              className="w-16 h-16 md:w-20 md:h-20 rounded-2xl shadow-lg border-2 border-white/20 shrink-0"
-            />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-black leading-tight">{t.appName}</h1>
-                {save.vip && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FFD45C] text-[#2A1B04] text-xs font-black">
-                    VIP ★
-                  </span>
-                )}
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+          {/* Star Progress Bar & Lucky Wheel */}
+          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+            {/* Star Chest Progress Pill */}
+            <button
+              id="star-chest-btn"
+              onClick={claimStarChest}
+              className={`flex-1 min-w-[140px] max-w-[260px] rounded-2xl px-2.5 py-1.5 border-2 flex items-center gap-2 transition active:scale-95 ${
+                starChestReady
+                  ? 'bg-gradient-to-l from-[#F59E0B] to-[#D97706] border-[#FEF08A] text-white shadow-[0_0_16px_rgba(255,232,84,0.65)] animate-pulse'
+                  : isDark
+                  ? 'bg-[#222E47] border-white/20 text-white'
+                  : 'bg-slate-100 border-slate-300 text-slate-900'
+              }`}
+            >
+              <div className="relative shrink-0">
+                <span className="text-xl sm:text-2xl drop-shadow">{starChestReady ? '🎁' : '⭐'}</span>
               </div>
-              <p className="text-xs sm:text-sm md:text-base font-bold opacity-85 mt-1">
-                {isAr ? activeSkin.nameAr : activeSkin.nameEn} • {isAr ? `قوة ${effectiveBallDamage}` : `PWR ${effectiveBallDamage}`} • {effectiveStarterBalls} {t.balls}
-              </p>
-            </div>
-          </div>
-          <div className="text-end shrink-0">
-            <div className="text-xs md:text-sm font-bold opacity-75">{t.stageLabel}</div>
-            <div className="text-2xl md:text-3xl font-black font-mono text-[#43E6BA]">{save.maxUnlockedStage}/160</div>
-          </div>
-        </div>
-
-        {/* Big Primary Play CTA */}
-        <button
-          onClick={() => startGame('stage', save.maxUnlockedStage)}
-          className="mt-4 md:mt-6 w-full py-4 md:py-5 rounded-2xl bg-gradient-to-l from-[#43E6BA] to-[#1EC79A] hover:brightness-105 text-[#0B241D] font-black text-lg md:text-xl shadow-xl flex items-center justify-center gap-2.5 active:scale-[0.98] transition"
-        >
-          <Play className="w-6 h-6 md:w-7 md:h-7 fill-current" />
-          <span>
-            {t.play} — {t.stageLabel} {save.maxUnlockedStage}
-          </span>
-        </button>
-
-        {/* Quick Mode Cards */}
-        <div className="grid grid-cols-3 gap-2.5 md:gap-3.5 mt-3.5 md:mt-5">
-          <button
-            onClick={() => navigate('stages')}
-            className={`py-3 md:py-4 px-2 rounded-2xl border text-center flex flex-col items-center gap-1.5 active:scale-95 transition ${cardClass}`}
-          >
-            <Grid className="w-5 h-5 md:w-6 md:h-6 text-[#58C8FF]" />
-            <span className="text-xs md:text-sm font-black">{t.stages}</span>
-            <span className="text-[11px] md:text-xs font-bold opacity-75">160+</span>
-          </button>
-
-          <button
-            onClick={() => startGame('daily', 1)}
-            className={`py-3 md:py-4 px-2 rounded-2xl border text-center flex flex-col items-center gap-1.5 active:scale-95 transition ${cardClass}`}
-          >
-            <Calendar className="w-5 h-5 md:w-6 md:h-6 text-[#FFAC63]" />
-            <span className="text-xs md:text-sm font-black">{t.daily}</span>
-            <span className="text-[11px] md:text-xs font-black text-[#43E6BA]">{dailyDone ? '✓' : '+18 💎'}</span>
-          </button>
-
-          <button
-            onClick={() => startGame('endless', 1)}
-            className={`py-3 md:py-4 px-2 rounded-2xl border text-center flex flex-col items-center gap-1.5 active:scale-95 transition ${cardClass}`}
-          >
-            <InfinityIcon className="w-5 h-5 md:w-6 md:h-6 text-[#A88FFF]" />
-            <span className="text-xs md:text-sm font-black">{t.endless}</span>
-            <span className="text-[11px] md:text-xs font-mono font-bold opacity-80">{t.best}: {save.endlessBest}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Tablet Landscape Right Column: Rewarded Ad Banner + Daily Chest + Boss Arena */}
-      <div className="lg:col-span-5 flex flex-col gap-4">
-      {/* Prominent Rewarded Ad Free Gift Banner */}
-      <button
-        onClick={handleWatchAdBonus}
-        className="w-full p-4 md:p-5 rounded-3xl bg-gradient-to-l from-[#FFD45C]/25 via-[#FFAC63]/20 to-[#43E6BA]/20 border-2 border-[#FFD45C]/60 flex items-center justify-between gap-3 text-start shadow-md active:scale-[0.98] transition"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 md:w-13 md:h-13 rounded-2xl bg-[#FFD45C] text-[#2A1B04] flex items-center justify-center shrink-0 shadow">
-            <PlayCircle className="w-6 h-6 md:w-7 md:h-7" />
-          </div>
-          <div>
-            <div className="text-sm md:text-base font-black">{isAr ? 'شاهد إعلاناً واحصل على هدية 🎬' : 'Watch Rewarded Ad for Gift 🎬'}</div>
-            <div className="text-xs md:text-sm font-bold opacity-85 mt-0.5">
-              {isAr ? '+300 عملة + 10 جواهر + 1 أداة ليزر (15 ثانية)' : '+300 Coins + 10 Gems + 1 Cross Laser (15s)'}
-            </div>
-          </div>
-        </div>
-        <span className="px-3.5 py-2 rounded-xl bg-[#FFD45C] text-[#2A1B04] text-xs md:text-sm font-black shrink-0">
-          {isAr ? 'شاهد' : 'Watch'}
-        </span>
-      </button>
-
-      {/* Daily Login Chest + Quick Boss Arena */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4 flex-1">
-        <button
-          onClick={claimDailyLoginChest}
-          disabled={!dailyChestAvailable}
-          className={`p-4 md:p-5 rounded-2xl border text-start flex flex-col justify-between space-y-1.5 transition active:scale-95 ${
-            dailyChestAvailable
-              ? 'bg-gradient-to-br from-[#FFD45C]/25 to-[#FFAC63]/15 border-[#FFD45C]/60'
-              : `${cardClass} opacity-70`
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <Gift className="w-6 h-6 md:w-7 md:h-7 text-[#FFD45C]" />
-            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-[#FFD45C]/25 text-[#FFD45C]">
-              {isAr ? `يوم ${(save.loginStreak % 7) + 1}` : `Day ${(save.loginStreak % 7) + 1}`}
-            </span>
-          </div>
-          <div>
-            <div className="text-sm md:text-base font-black">{t.dailyChest}</div>
-            <div className="text-xs md:text-sm font-bold opacity-80 mt-0.5">
-              {dailyChestAvailable ? (isAr ? 'اضغط لاستلام المكافأة!' : 'Tap to claim now!') : t.claimed}
-            </div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => startGame('stage', 10)}
-          className={`p-4 md:p-5 rounded-2xl border text-start flex flex-col justify-between space-y-1.5 transition active:scale-95 ${
-            isDark
-              ? 'bg-gradient-to-br from-[#A88FFF]/30 to-[#7254EB]/25 border-[#A88FFF]/60'
-              : 'bg-gradient-to-br from-[#F3EFFE] to-[#E9E0FF] border-[#A88FFF]/60'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <Crown className="w-6 h-6 md:w-7 md:h-7 text-[#FFD45C]" />
-            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-[#A88FFF]/35 text-white">
-              BOSS
-            </span>
-          </div>
-          <div>
-            <div className="text-sm md:text-base font-black">{isAr ? 'تحدي الزعيم (10)' : 'Boss Arena (Lv 10)'}</div>
-            <div className="text-xs md:text-sm font-bold opacity-85 mt-0.5">{isAr ? '+320 عملة و 15 جوهرة' : '+320 Coins & 15 Gems'}</div>
-          </div>
-        </button>
-      </div>
-      </div>
-
-      {/* Daily Missions — Full-Width on Portrait Tablet, 3-Column Grid on Landscape Tablet */}
-      <div className={`lg:col-span-12 rounded-3xl p-4 md:p-6 border space-y-3.5 ${cardClass}`}>
-        <div className="flex items-center justify-between">
-          <h2 className="text-base md:text-lg font-black flex items-center gap-2">
-            <Zap className="w-5 h-5 md:w-6 md:h-6 text-[#FFAC63]" />
-            {t.missions}
-          </h2>
-          <span className="text-xs md:text-sm opacity-80 font-bold flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#43E6BA]" />
-            {save.vip ? 'VIP ×2' : isAr ? 'تتجدد يومياً' : 'Daily Reset'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5 md:gap-4">
-          {DAILY_MISSIONS_TEMPLATE.map((tpl) => {
-            const st = save.missions.find((m) => m.id === tpl.id) || { progress: 0, claimed: false };
-            const pct = Math.min(100, Math.round((st.progress / tpl.target) * 100));
-            const ready = st.progress >= tpl.target && !st.claimed;
-            return (
-              <div
-                key={tpl.id}
-                className={`p-3.5 md:p-4 rounded-2xl flex items-center justify-between gap-3 ${
-                  isDark ? 'bg-white/8' : 'bg-slate-100'
-                }`}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm md:text-base font-extrabold leading-snug">{isAr ? tpl.titleAr : tpl.titleEn}</div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <div className={`flex-1 h-2.5 rounded-full overflow-hidden ${isDark ? 'bg-white/15' : 'bg-slate-300'}`}>
-                      <div className="h-full rounded-full bg-[#43E6BA]" style={{ width: `${pct}%` }} />
-                    </div>
-                    <span className="text-xs md:text-sm font-mono font-bold opacity-85">
-                      {Math.min(st.progress, tpl.target)}/{tpl.target}
-                    </span>
-                  </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between text-[11px] sm:text-xs font-black leading-none mb-1">
+                  <span className="truncate">{isAr ? 'صندوق النجوم' : 'Star Chest'}</span>
+                  <span className="font-mono text-[#FFE854] drop-shadow-sm">
+                    {totalStarsEarned}/{targetStars}
+                  </span>
                 </div>
-                {st.claimed ? (
-                  <CheckCircle2 className="w-6 h-6 text-[#43E6BA] shrink-0" />
-                ) : (
-                  <button
-                    onClick={() => claimMission(tpl.id)}
-                    disabled={!ready}
-                    className={`px-3.5 py-2 rounded-xl text-xs md:text-sm font-black shrink-0 transition ${
-                      ready
-                        ? 'bg-[#43E6BA] text-[#0B241D] shadow-sm'
-                        : isDark
-                        ? 'bg-white/15 text-slate-200'
-                        : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {ready ? t.claim : `+${tpl.rewardCoins}🪙`}
-                  </button>
-                )}
+                <div className="w-full h-2.5 rounded-full bg-black/40 border border-white/15 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#FFE854] via-[#FFBE3D] to-[#4DFF91] transition-all duration-300"
+                    style={{ width: `${Math.max(6, starPct)}%` }}
+                  />
+                </div>
+              </div>
+            </button>
+
+            {/* Lucky Wheel Button */}
+            <button
+              id="open-wheel-btn"
+              onClick={() => openModal('wheel')}
+              className="relative px-2.5 sm:px-3.5 py-2 rounded-2xl btn-3d btn-3d-purple flex items-center gap-1.5 shrink-0"
+              title={t.spin}
+            >
+              {freeSpinReady && (
+                <span className="absolute -top-1.5 -end-1.5 px-1.5 py-0.5 rounded-full bg-[#DC2626] border border-[#FFE854] text-[9px] font-black text-white shadow">
+                  {isAr ? 'مجاني' : 'FREE'}
+                </span>
+              )}
+              <Disc className="w-5 h-5 text-[#FFE854] animate-spin" style={{ animationDuration: '9s' }} />
+              <span className="text-xs sm:text-sm font-black whitespace-nowrap hidden sm:inline">
+                {isAr ? 'عجلة الحظ' : 'Wheel'}
+              </span>
+            </button>
+          </div>
+
+          {/* 3 Glossy Offer Icons: Gift Parade (علاوة), VIP (كبار الشخصيات), Starter Pack (+200%) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Gift Parade */}
+            <button
+              id="open-parade-btn"
+              onClick={() => openModal('parade')}
+              className="relative px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl btn-3d btn-3d-pink flex items-center gap-1.5"
+            >
+              {paradeActive && (
+                <span className="absolute -top-1.5 -end-1 w-4 h-4 rounded-full bg-[#FFE854] text-[#7C2D12] text-[10px] font-black flex items-center justify-center shadow">
+                  !
+                </span>
+              )}
+              <Gift className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFE854] shrink-0" />
+              <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
+                {isAr ? 'علاوة' : 'Parade'}
+              </span>
+            </button>
+
+            {/* VIP Crown */}
+            <button
+              id="open-vip-btn"
+              onClick={() => openModal('vip')}
+              className="relative px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl btn-3d btn-3d-gold flex items-center gap-1.5"
+            >
+              <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-[#7C2D12] fill-[#FEF08A] shrink-0" />
+              <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
+                {isAr ? 'VIP' : 'VIP'}
+              </span>
+            </button>
+
+            {/* Starter Pack (+200%) */}
+            <button
+              id="open-starter-btn"
+              onClick={() => openModal('starter')}
+              className="relative px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl btn-3d btn-3d-orange flex items-center gap-1"
+            >
+              <span className="absolute -top-2 inset-x-1 py-0.5 rounded-full bg-[#DC2626] border border-[#FFE854] text-[9px] font-black text-white text-center leading-none shadow">
+                {starterAvailable ? '+200%' : '✓'}
+              </span>
+              <span className="text-base sm:text-lg leading-none">🧰</span>
+              <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
+                {isAr ? 'البداية' : 'Starter'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          3,000-STAGE INTERACTIVE ARCADE MAP HEADER & CHAPTER CONTROLS
+         ===================================================================== */}
+      <div className="w-full px-3 sm:px-5 md:px-6 pt-3 pb-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => startGame('stage', currentStage)}
+            className="px-4 sm:px-5 py-2 rounded-2xl btn-3d btn-3d-green font-black text-xs sm:text-sm md:text-base flex items-center gap-1.5"
+          >
+            <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+            <span>
+              {isAr ? `العب المرحلة ${currentStage}` : `PLAY STAGE ${currentStage}`}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setPage(defaultPage)}
+            className={`px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-black transition active:scale-95 ${
+              isDark
+                ? 'bg-[#222E47] border-white/20 text-[#4DFF91]'
+                : 'bg-white border-slate-300 text-emerald-700'
+            }`}
+          >
+            {currentStage} / {TOTAL_STAGES.toLocaleString()}
+          </button>
+        </div>
+
+        {/* Chapter Pagination (60 Chapters × 50 Stages = 3,000 Stages) */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="w-9 h-9 rounded-xl btn-3d btn-3d-blue flex items-center justify-center disabled:opacity-40"
+            aria-label="Previous 50 Stages"
+          >
+            {isAr ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+          </button>
+
+          <div
+            className={`px-3 py-1.5 rounded-xl border-2 font-black text-xs sm:text-sm font-mono ${
+              isDark
+                ? 'bg-[#1D2840] border-[#38BDF8]/50 text-[#FFE854]'
+                : 'bg-white border-sky-400 text-slate-900'
+            }`}
+          >
+            {pageStart}–{pageEnd}
+          </div>
+
+          <button
+            onClick={() => setPage((p) => Math.min(TOTAL_PAGES - 1, p + 1))}
+            disabled={page >= TOTAL_PAGES - 1}
+            className="w-9 h-9 rounded-xl btn-3d btn-3d-blue flex items-center justify-center disabled:opacity-40"
+            aria-label="Next 50 Stages"
+          >
+            {isAr ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          CENTER SCROLLABLE 3,000-STAGE CIRCULAR MAP (5 per row mobile/tablet!)
+         ===================================================================== */}
+      <div className="cozy-scroll flex-1 min-h-0 w-full px-3 sm:px-5 md:px-7 pt-2 pb-24 sm:pb-28">
+        <div className="w-full grid grid-cols-5 lg:grid-cols-10 gap-x-2.5 sm:gap-x-4 md:gap-x-5 gap-y-4 sm:gap-y-5">
+          {stageNumbers.map((s) => {
+            const unlocked = s <= currentStage;
+            const isCurrent = s === currentStage;
+            const isBoss = s % 10 === 0;
+            const isRest = isEasyRestStage(s);
+            const earnedStars = save.stageStars?.[s] || 0;
+
+            return (
+              <div key={s} className="flex flex-col items-center">
+                <button
+                  onClick={() => handleStageTap(s)}
+                  className={`relative w-full aspect-square max-w-[82px] rounded-full flex flex-col items-center justify-center font-black transition ${
+                    unlocked
+                      ? `btn-3d ${
+                          isBoss
+                            ? 'btn-3d-purple border-[#FFE854]'
+                            : isRest
+                            ? 'btn-3d-blue border-[#BAE6FD]'
+                            : 'btn-3d-green border-[#C8FFD4]'
+                        } ${isCurrent ? 'animate-stage-pulse scale-105 ring-2 ring-[#FFE854]' : ''}`
+                      : isDark
+                      ? 'bg-gradient-to-b from-[#2A3654] to-[#1A2236] border-2 border-[#FF66B2]/45 shadow-[0_4px_0_#0E1320] text-slate-300/90 active:scale-95'
+                      : 'bg-gradient-to-b from-slate-200 to-slate-300 border-2 border-pink-400/60 shadow-[0_4px_0_#94a3b8] text-slate-600 active:scale-95'
+                  }`}
+                >
+                  {/* Boss Crown / Easy Rest Sparkle / Current Play Tag */}
+                  {isCurrent && (
+                    <span className="absolute -top-2.5 px-2 py-0.5 rounded-full bg-[#FF5C77] border border-[#FFE854] text-[9px] sm:text-[10px] font-black text-white shadow-md leading-none whitespace-nowrap">
+                      {isAr ? 'العب!' : 'PLAY'}
+                    </span>
+                  )}
+
+                  {!isCurrent && isBoss && (
+                    <Crown
+                      className={`absolute -top-2.5 w-4 h-4 sm:w-5 sm:h-5 drop-shadow ${
+                        unlocked ? 'text-[#FFE854] fill-[#FFE854]' : 'text-[#FF66B2]'
+                      }`}
+                    />
+                  )}
+
+                  {!isCurrent && !isBoss && isRest && (
+                    <Sparkles
+                      className={`absolute -top-2 w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                        unlocked ? 'text-[#FFE854]' : 'text-sky-400/70'
+                      }`}
+                    />
+                  )}
+
+                  {unlocked ? (
+                    <span
+                      className={`font-mono font-black leading-none drop-shadow-sm ${
+                        s >= 1000 ? 'text-sm sm:text-base md:text-lg' : 'text-lg sm:text-xl md:text-2xl'
+                      }`}
+                    >
+                      {s}
+                    </span>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center leading-none gap-0.5">
+                      <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-[#FF66B2] drop-shadow-[0_0_6px_rgba(255,102,178,0.6)]" />
+                      <span className="font-mono text-[10px] sm:text-xs font-extrabold opacity-80">{s}</span>
+                    </div>
+                  )}
+                </button>
+
+                {/* 3 Golden Stars underneath every unlocked stage */}
+                <div className="flex items-center justify-center gap-0.5 mt-1.5 h-3.5">
+                  {unlocked ? (
+                    [1, 2, 3].map((st) => (
+                      <Star
+                        key={st}
+                        className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                          st <= earnedStars
+                            ? 'text-[#FFE854] fill-[#FFE854] drop-shadow-[0_0_4px_rgba(255,232,84,0.85)]'
+                            : isDark
+                            ? 'text-slate-600 fill-slate-700/60'
+                            : 'text-slate-300 fill-slate-200'
+                        }`}
+                      />
+                    ))
+                  ) : (
+                    <span className="text-[9px] font-bold opacity-45">
+                      {isBoss ? 'BOSS' : isRest ? (isAr ? 'مريحة' : 'Easy') : ''}
+                    </span>
+                  )}
+                </div>
               </div>
             );
           })}
         </div>
-      </div>
+
+        {/* Bottom Chapter Jump Helper */}
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="px-4 py-2 rounded-2xl btn-3d btn-3d-blue text-xs sm:text-sm font-black disabled:opacity-40"
+          >
+            {isAr ? 'الفصل السابق' : 'Prev 50'}
+          </button>
+          <span className="text-xs sm:text-sm font-black opacity-80 font-mono">
+            {isAr ? `الفصل ${page + 1} / ${TOTAL_PAGES}` : `Chapter ${page + 1} / ${TOTAL_PAGES}`}
+          </span>
+          <button
+            onClick={() => setPage((p) => Math.min(TOTAL_PAGES - 1, p + 1))}
+            disabled={page >= TOTAL_PAGES - 1}
+            className="px-4 py-2 rounded-2xl btn-3d btn-3d-blue text-xs sm:text-sm font-black disabled:opacity-40"
+          >
+            {isAr ? 'الفصل التالي' : 'Next 50'}
+          </button>
+        </div>
       </div>
     </div>
   );

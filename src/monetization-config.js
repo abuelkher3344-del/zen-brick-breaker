@@ -1,15 +1,15 @@
 // ============================================================================
-// Zen Brick Breaker (محطم الطوب الذكي) — Production Monetization & Ads Config
+// Zen Brick Breaker (محطم الطوب الذكي) — Billing & AdMob Monetization Hooks
 // ============================================================================
-// Edit ONLY this file when pasting your live Google Play Console Product IDs
-// and Google AdMob Ad Unit IDs prior to release.
+// Clean single-file configuration for Google Play Billing (Digital Goods API)
+// and Google AdMob. Set `allowInstantTestSimulation: false` right before final
+// production monetization lock to require live Google Play Console SKUs only.
 // ============================================================================
 
 export const MONETIZATION_CONFIG = {
-  // Natural starting balance for every new player (NO free VIP or demo boosts)
   startingEconomy: {
-    coins: 200,
-    gems: 10,
+    coins: 350,
+    gems: 20,
     boosters: {
       clearRow: 2,
       doubleBalls: 2,
@@ -18,39 +18,46 @@ export const MONETIZATION_CONFIG = {
     },
   },
 
-  // Google Play Billing (Digital Goods API via Trusted Web Activity)
   googlePlayBilling: {
     packageId: 'io.github.abuelkher3344_del.zenbrickbreaker',
     playStoreUrl:
       'https://play.google.com/store/apps/details?id=io.github.abuelkher3344_del.zenbrickbreaker',
     paymentMethod: 'https://play.google.com/billing',
-    // Strictly FALSE in production: paid packs & VIP are NEVER unlocked for free outside Play Billing
-    allowFreeSandboxFallback: false,
-    // Replace or verify these exact Product IDs (SKUs) inside Google Play Console > Monetize > Products
+    // Instant Simulation Mode enabled for testing all Store, Starter Pack, VIP, Parade & Pause offers;
+    // automatically uses real Google Play Digital Goods API whenever installed from Google Play with active SKUs.
+    allowInstantTestSimulation: true,
     productIds: {
-      vipPass: 'zbb_vip_pass',
-      starterBundle: 'zbb_starter_bundle',
+      noAds: 'zbb_remove_ads',
+      starterPack: 'zbb_starter_pack_200',
+      vipWeekly: 'zbb_vip_weekly',
+      vipMonthly: 'zbb_vip_monthly',
+      vipYearly: 'zbb_vip_yearly',
+      giftParadeDeal: 'zbb_parade_special',
+      pauseBasicDeal: 'zbb_pause_basic',
+      pauseSpecialDeal: 'zbb_pause_special',
+      coins1000: 'zbb_coins_1000',
       coins3000: 'zbb_coins_3000',
+      coins8000: 'zbb_coins_8000',
       gems200: 'zbb_gems_200',
+      boosterMega: 'zbb_boosters_mega',
     },
   },
 
-  // Google AdMob & H5 Games Ads Configuration
   adMob: {
-    // Paste your real Google AdMob App ID & Ad Unit IDs here before enabling live AdMob mediation
     appId: 'ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX',
     rewardedAdUnitId: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
     interstitialAdUnitId: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
     bannerAdUnitId: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
-    // Google AdSense / H5 Games Ads client ID (optional web fallback)
     h5AdClientId: '',
-    // Mandatory full-screen watch duration (in seconds) before any Rewarded Ad unlocks its reward
+    // Fast 5-second simulated countdown for smooth testing (auto-switches to live AdMob SDK when live ID is set)
+    simulationWatchSeconds: 5,
     mandatoryWatchSeconds: 15,
-    // Rewarded Ad placements registry
     placements: {
       homeFreeReward: 'home_free_reward',
       storeFreeCoinsPack: 'store_free_coins_pack',
       dailySpinBonus: 'daily_spin_bonus',
+      giftParadeAd: 'gift_parade_ad',
+      rescueUnlockAd: 'rescue_unlock_ad',
       victoryDoubleCoins: 'victory_double_coins',
       gameoverRevive: 'gameover_revive',
       boosterRefill: 'booster_refill',
@@ -59,8 +66,5 @@ export const MONETIZATION_CONFIG = {
 };
 
 export function isConfiguredAdMobUnitId(unitId) {
-  return (
-    typeof unitId === 'string' &&
-    /^ca-app-pub-\d{16}\/\d{10}$/.test(unitId.trim())
-  );
+  return typeof unitId === 'string' && /^ca-app-pub-\d{16}\/\d{10}$/.test(unitId.trim());
 }

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import {
   BALL_SKINS,
   DAILY_MISSIONS_TEMPLATE,
+  RESCUE_STEPS,
   TOTAL_STAGES,
   TEXT,
   getTodayDateKey,
@@ -11,14 +12,24 @@ import { soundEngine } from '../services/soundEngine';
 import { launchRewardedAd } from '../services/adsService';
 import { restoreGooglePlayPurchases } from '../services/billingService';
 
-const SAVE_KEY = 'zbb_save_v2';
+const SAVE_KEY = 'zbb_save_v3';
 
 function createDefaultSave() {
   const eco = MONETIZATION_CONFIG.startingEconomy;
   return {
-    coins: eco.coins, // 200 natural starting coins
-    gems: eco.gems,   // 10 natural starting gems
-    vip: false,       // Strictly locked until verified Google Play purchase
+    coins: eco.coins,
+    gems: eco.gems,
+    vip: false,
+    vipPlan: '',
+    vipDailyClaimDate: '',
+    noAds: false,
+    starterPackBought: false,
+    giftParadeStep: 0, // 0..5
+    rescueProgress: 0, // 0..5 completed steps
+    rescueUnlockedStep: 1, // 1..5 unlocked to play
+    starChestsClaimed: 0,
+    freeStoreClaimDate: '',
+    shareRewardDate: '',
     unlockedSkins: ['neon_green'],
     equippedSkin: 'neon_green',
     ballPowerLevel: 1,
@@ -40,10 +51,10 @@ function createDefaultSave() {
     sfxVolume: 0.85,
     musicVolume: 0.35,
     hapticsEnabled: true,
-    hapticStrength: 'medium', // off | light | medium | strong
-    aimSensitivity: 'precise', // normal | precise | ultra
-    aimControlMode: 'hybrid',  // hybrid | forward | slingshot
-    graphicsQuality: 'high',   // high | medium | low
+    hapticStrength: 'medium',
+    aimSensitivity: 'precise',
+    aimControlMode: 'hybrid',
+    graphicsQuality: 'high',
   };
 }
 
@@ -59,7 +70,7 @@ function loadSave() {
       ...def,
       ...parsed,
       unlockedSkins: Array.from(new Set(['neon_green', ...(parsed.unlockedSkins || [])])),
-      equippedSkin: parsed.equippedSkin === 'pearl' && (parsed.unlockedSkins || []).length <= 1 ? 'neon_green' : parsed.equippedSkin || 'neon_green',
+      equippedSkin: parsed.equippedSkin || 'neon_green',
       boosters: { ...def.boosters, ...(parsed.boosters || {}) },
       missionsDate: today,
       missions: missionsReset ? def.missions : parsed.missions || def.missions,
@@ -76,9 +87,14 @@ export function GameProvider({ children }) {
   const [save, setSave] = useState(loadSave);
   const [screen, setScreen] = useState(() => {
     const h = window.location.hash.replace('#', '').trim();
-    if (['home', 'play', 'stages', 'shop', 'store', 'spin'].includes(h)) return h;
-    if (['daily', 'endless', 'boss'].includes(h)) return 'play';
+    if (['home', 'play', 'shop', 'store'].includes(h)) return h;
+    if (['daily', 'endless', 'boss', 'rescue_play'].includes(h)) return 'play';
     return 'home';
+  });
+  const [activeModal, setActiveModal] = useState(() => {
+    const h = window.location.hash.replace('#', '').trim();
+    if (['rescue', 'parade', 'wheel', 'starter', 'vip', 'more'].includes(h)) return h;
+    return null;
   });
   const [playConfig, setPlayConfig] = useState(() => {
     const h = window.location.hash.replace('#', '').trim();
@@ -91,7 +107,7 @@ export function GameProvider({ children }) {
   const [adModal, setAdModal] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Persist save to LocalStorage & sync sound/music/haptics/theme/RTL
+  // Persist save & sync audio/theme/RTL
   useEffect(() => {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -107,42 +123,60 @@ export function GameProvider({ children }) {
     document.documentElement.classList.toggle('dark', save.theme === 'dark');
   }, [save]);
 
-  // Silently verify Google Play VIP entitlements when running inside Play Store TWA
+  // Restore Google Play VIP/NoAds entitlements silently when inside Play TWA
   useEffect(() => {
     restoreGooglePlayPurchases().then((res) => {
       if (!res.ok) return;
-      const vipSku = MONETIZATION_CONFIG.googlePlayBilling.productIds.vipPass;
-      if (res.purchases.some((p) => p.itemId === vipSku)) {
+      const pids = MONETIZATION_CONFIG.googlePlayBilling.productIds;
+      const vipIds = [pids.vipWeekly, pids.vipMonthly, pids.vipYearly];
+      const ownsVip = res.purchases.some((p) => vipIds.includes(p.itemId));
+      const ownsNoAds = ownsVip || res.purchases.some((p) => p.itemId === pids.noAds);
+      if (ownsVip || ownsNoAds) {
         setSave((prev) => {
-          if (prev.vip) return prev;
           const nextSkins = [...prev.unlockedSkins];
-          for (const s of BALL_SKINS) {
-            if (s.vipOnly && !nextSkins.includes(s.id)) nextSkins.push(s.id);
+          if (ownsVip) {
+            for (const s of BALL_SKINS) {
+              if (s.vipOnly && !nextSkins.includes(s.id)) nextSkins.push(s.id);
+            }
           }
-          return { ...prev, vip: true, unlockedSkins: nextSkins };
+          return { ...prev, vip: prev.vip || ownsVip, noAds: prev.noAds || ownsNoAds, unlockedSkins: nextSkins };
         });
       }
     });
   }, []);
 
-  // Listen to hash changes (for shortcuts & screenshots)
+  // Listen to hash navigation (shortcuts & automated QA)
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.replace('#', '').trim();
       if (h === 'daily') {
+        setActiveModal(null);
         setPlayConfig((p) => ({ mode: 'daily', stageNum: 1, runId: p.runId + 1 }));
         setScreen('play');
       } else if (h === 'endless') {
+        setActiveModal(null);
         setPlayConfig((p) => ({ mode: 'endless', stageNum: 1, runId: p.runId + 1 }));
         setScreen('play');
       } else if (h === 'boss') {
+        setActiveModal(null);
         setPlayConfig((p) => ({ mode: 'stage', stageNum: 10, runId: p.runId + 1 }));
         setScreen('play');
       } else if (h === 'play') {
+        setActiveModal(null);
         setPlayConfig((p) => ({ mode: 'stage', stageNum: p.stageNum || 1, runId: p.runId + 1 }));
         setScreen('play');
-      } else if (['home', 'stages', 'shop', 'store', 'spin'].includes(h)) {
+      } else if (['rescue', 'parade', 'wheel', 'starter', 'vip', 'more'].includes(h)) {
+        setScreen('home');
+        setActiveModal(h);
+      } else if (['home', 'shop', 'store'].includes(h)) {
+        setActiveModal(null);
         setScreen(h);
+      } else if (h === 'stages') {
+        setActiveModal(null);
+        setScreen('home');
+      } else if (h === 'spin') {
+        setScreen('home');
+        setActiveModal('wheel');
       }
     };
     window.addEventListener('hashchange', onHash);
@@ -160,19 +194,42 @@ export function GameProvider({ children }) {
   }, [toast]);
 
   const navigate = useCallback((nextScreen) => {
-    setScreen(nextScreen);
+    setActiveModal(null);
+    setScreen(nextScreen === 'stages' ? 'home' : nextScreen);
     window.location.hash = nextScreen;
   }, []);
 
-  const startGame = useCallback((mode, stageNum = 1) => {
-    setPlayConfig((prev) => ({ mode, stageNum, runId: prev.runId + 1 }));
+  const openModal = useCallback((modalName) => {
+    setActiveModal(modalName);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
+
+  const startGame = useCallback((mode, stageNum = 1, extra = {}) => {
+    setActiveModal(null);
+    setPlayConfig((prev) => ({ mode, stageNum, ...extra, runId: prev.runId + 1 }));
     setScreen('play');
     window.location.hash = mode === 'daily' ? 'daily' : mode === 'endless' ? 'endless' : 'play';
   }, []);
 
+  const startRescueGame = useCallback(
+    (stepNum) => {
+      const stepObj = RESCUE_STEPS.find((s) => s.step === stepNum) || RESCUE_STEPS[0];
+      startGame('rescue', stepObj.stageSeed, { rescueStep: stepNum });
+    },
+    [startGame]
+  );
+
   const activeSkin = useMemo(
     () => BALL_SKINS.find((s) => s.id === save.equippedSkin) || BALL_SKINS[0],
     [save.equippedSkin]
+  );
+
+  const totalStarsEarned = useMemo(
+    () => Object.values(save.stageStars || {}).reduce((acc, v) => acc + Number(v || 0), 0),
+    [save.stageStars]
   );
 
   const effectiveBallDamage = save.ballPowerLevel + (activeSkin?.bonusPower || 0);
@@ -195,25 +252,195 @@ export function GameProvider({ children }) {
     }));
   }, []);
 
-  const completeStage = useCallback(({ stageNum, stars, isBoss, isDaily, score }) => {
-    setSave((prev) => {
-      const mult = prev.vip ? 2 : 1;
-      const baseCoins = isDaily ? 250 : isBoss ? 320 : 80 + stars * 30;
-      const baseGems = isDaily ? 18 : isBoss ? 15 : stars === 3 ? 4 : 2;
-      const nextUnlocked = !isDaily ? Math.min(TOTAL_STAGES, Math.max(prev.maxUnlockedStage, stageNum + 1)) : prev.maxUnlockedStage;
-      const prevStars = prev.stageStars[stageNum] || 0;
-      return {
+  const applyStoreReward = useCallback(
+    (reward, title, flags = {}) => {
+      setSave((prev) => {
+        const nextSkins = [...prev.unlockedSkins];
+        if (reward.vip) {
+          for (const s of BALL_SKINS) {
+            if (s.vipOnly && !nextSkins.includes(s.id)) nextSkins.push(s.id);
+          }
+        }
+        const nextBoosters = { ...prev.boosters };
+        if (reward.boosters) {
+          Object.entries(reward.boosters).forEach(([k, v]) => {
+            nextBoosters[k] = (nextBoosters[k] || 0) + v;
+          });
+        }
+        return {
+          ...prev,
+          vip: prev.vip || Boolean(reward.vip),
+          vipPlan: flags.vipPlan || prev.vipPlan,
+          noAds: prev.noAds || Boolean(reward.noAds) || Boolean(reward.vip),
+          starterPackBought: prev.starterPackBought || Boolean(flags.starterPackBought),
+          coins: prev.coins + (reward.coins || 0),
+          gems: prev.gems + (reward.gems || 0),
+          unlockedSkins: nextSkins,
+          boosters: nextBoosters,
+        };
+      });
+      soundEngine.playVictory();
+      if (title) showToast(title);
+    },
+    [showToast]
+  );
+
+  const completeStage = useCallback(
+    ({ stageNum, stars, isBoss, isDaily, isRescue, rescueStep, score }) => {
+      setSave((prev) => {
+        const mult = prev.vip ? 2 : 1;
+        if (isRescue && rescueStep) {
+          const stepSpec = RESCUE_STEPS.find((s) => s.step === rescueStep);
+          const rwd = stepSpec?.reward || { coins: 200 };
+          const nextBoosters = { ...prev.boosters };
+          if (rwd.boosters) {
+            Object.entries(rwd.boosters).forEach(([k, v]) => {
+              nextBoosters[k] = (nextBoosters[k] || 0) + v;
+            });
+          }
+          return {
+            ...prev,
+            coins: prev.coins + (rwd.coins || 0) * mult,
+            gems: prev.gems + (rwd.gems || 0) * mult,
+            boosters: nextBoosters,
+            rescueProgress: Math.max(prev.rescueProgress, rescueStep),
+            rescueUnlockedStep: Math.min(5, Math.max(prev.rescueUnlockedStep, rescueStep + 1)),
+            missions: prev.missions.map((m) => (m.id === 'm_stages' ? { ...m, progress: m.progress + 1 } : m)),
+          };
+        }
+
+        const baseCoins = isDaily ? 250 : isBoss ? 320 : 80 + stars * 30;
+        const baseGems = isDaily ? 18 : isBoss ? 15 : stars === 3 ? 4 : 2;
+        const nextUnlocked = !isDaily
+          ? Math.min(TOTAL_STAGES, Math.max(prev.maxUnlockedStage, stageNum + 1))
+          : prev.maxUnlockedStage;
+        const prevStars = prev.stageStars[stageNum] || 0;
+        return {
+          ...prev,
+          coins: prev.coins + baseCoins * mult,
+          gems: prev.gems + baseGems * mult,
+          maxUnlockedStage: nextUnlocked,
+          stageStars: !isDaily ? { ...prev.stageStars, [stageNum]: Math.max(prevStars, stars) } : prev.stageStars,
+          dailyCompletedDate: isDaily ? getTodayDateKey() : prev.dailyCompletedDate,
+          endlessBest: Math.max(prev.endlessBest, score),
+          missions: prev.missions.map((m) => (m.id === 'm_stages' ? { ...m, progress: m.progress + 1 } : m)),
+        };
+      });
+    },
+    []
+  );
+
+  const unlockRescueStepWithAd = useCallback(
+    (stepNum) => {
+      setSave((prev) => ({
         ...prev,
-        coins: prev.coins + baseCoins * mult,
-        gems: prev.gems + baseGems * mult,
-        maxUnlockedStage: nextUnlocked,
-        stageStars: !isDaily ? { ...prev.stageStars, [stageNum]: Math.max(prevStars, stars) } : prev.stageStars,
-        dailyCompletedDate: isDaily ? getTodayDateKey() : prev.dailyCompletedDate,
-        endlessBest: Math.max(prev.endlessBest, score),
-        missions: prev.missions.map((m) => (m.id === 'm_stages' ? { ...m, progress: m.progress + 1 } : m)),
-      };
-    });
-  }, []);
+        rescueUnlockedStep: Math.max(prev.rescueUnlockedStep, stepNum),
+      }));
+      soundEngine.playVictory();
+      showToast(
+        save.lang === 'ar'
+          ? `تم فتح المرحلة ${stepNum} في وضع الإنقاذ! 🔓`
+          : `Rescue Stage ${stepNum} Unlocked! 🔓`
+      );
+    },
+    [save.lang, showToast]
+  );
+
+  const advanceGiftParadeStep = useCallback(
+    (stepObj) => {
+      applyStoreReward(
+        stepObj.reward,
+        save.lang === 'ar' ? `تم استلام: ${stepObj.descAr} 🎉` : `Claimed: ${stepObj.descEn} 🎉`
+      );
+      setSave((prev) => ({
+        ...prev,
+        giftParadeStep: Math.max(prev.giftParadeStep, stepObj.step + 1),
+      }));
+    },
+    [applyStoreReward, save.lang]
+  );
+
+  const claimStarChest = useCallback(() => {
+    const targetStars = (save.starChestsClaimed + 1) * 15;
+    if (totalStarsEarned < targetStars) {
+      showToast(
+        save.lang === 'ar'
+          ? `اجمع ${targetStars - totalStarsEarned} نجمة إضافية لفتح صندوق النجوم!`
+          : `Collect ${targetStars - totalStarsEarned} more stars to unlock the Star Chest!`
+      );
+      return false;
+    }
+    setSave((prev) => ({
+      ...prev,
+      coins: prev.coins + 350,
+      gems: prev.gems + 12,
+      starChestsClaimed: prev.starChestsClaimed + 1,
+    }));
+    soundEngine.playVictory();
+    showToast(save.lang === 'ar' ? 'صندوق النجوم: +350 ذهبي و +12 جوهرة! ⭐' : 'Star Chest: +350 Gold & +12 Gems! ⭐');
+    return true;
+  }, [save.starChestsClaimed, save.lang, totalStarsEarned, showToast]);
+
+  const claimFreeStoreGift = useCallback(() => {
+    const today = getTodayDateKey();
+    if (save.freeStoreClaimDate === today) {
+      showToast(save.lang === 'ar' ? 'تم استلام هدية المتجر اليومية بالفعل!' : 'Daily free store gift already claimed!');
+      return false;
+    }
+    setSave((prev) => ({
+      ...prev,
+      coins: prev.coins + 200,
+      gems: prev.gems + 5,
+      freeStoreClaimDate: today,
+    }));
+    soundEngine.playVictory();
+    showToast(save.lang === 'ar' ? 'هدية المتجر المجانية: +200 ذهبي و +5 جواهر 🎁' : 'Free Store Gift: +200 Gold & +5 Gems 🎁');
+    return true;
+  }, [save.freeStoreClaimDate, save.lang, showToast]);
+
+  const claimVipDailyPack = useCallback(() => {
+    const today = getTodayDateKey();
+    if (!save.vip || save.vipDailyClaimDate === today) return false;
+    setSave((prev) => ({
+      ...prev,
+      coins: prev.coins + 100,
+      vipDailyClaimDate: today,
+      boosters: {
+        clearRow: (prev.boosters.clearRow || 0) + 1,
+        doubleBalls: (prev.boosters.doubleBalls || 0) + 1,
+        crossLaser: (prev.boosters.crossLaser || 0) + 1,
+        addFive: (prev.boosters.addFive || 0) + 1,
+      },
+    }));
+    soundEngine.playVictory();
+    showToast(save.lang === 'ar' ? 'هدية VIP اليومية: +100 ذهبي و ×1 كل أداة! 👑' : 'VIP Daily Gift: +100 Gold & 1x All Boosters! 👑');
+    return true;
+  }, [save.vip, save.vipDailyClaimDate, save.lang, showToast]);
+
+  const shareGame = useCallback(async () => {
+    const url = 'https://abuelkher3344-del.github.io/zen-brick-breaker/';
+    const title = save.lang === 'ar' ? 'محطم الطوب الذكي — Zen Brick Breaker' : 'Zen Brick Breaker';
+    const text =
+      save.lang === 'ar'
+        ? 'جرّب لعبة محطم الطوب الذكي بأكثر من 3000 مرحلة وتحديات الإنقاذ وعجلة الحظ!'
+        : 'Play Zen Brick Breaker with 3,000 stages, Rescue Mode & Lucky Wheel!';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+      }
+    } catch {}
+
+    const today = getTodayDateKey();
+    if (save.shareRewardDate !== today) {
+      setSave((prev) => ({ ...prev, coins: prev.coins + 150, shareRewardDate: today }));
+      soundEngine.playVictory();
+      showToast(save.lang === 'ar' ? 'شكراً للمشاركة! حصلت على +150 عملة ذهبية 🎁' : 'Thanks for sharing! +150 Gold Coins 🎁');
+    } else {
+      showToast(save.lang === 'ar' ? 'تم نسخ رابط اللعبة للمشاركة!' : 'Game link ready to share!');
+    }
+  }, [save.lang, save.shareRewardDate, showToast]);
 
   const recordEndlessScore = useCallback((score) => {
     setSave((prev) => ({
@@ -271,7 +498,7 @@ export function GameProvider({ children }) {
           soundEngine.playVictory();
           return true;
         }
-        showToast(save.lang === 'ar' ? 'هذه الكرة حصرية لأعضاء VIP عبر Google Play!' : 'Exclusive to VIP Pass members via Google Play!');
+        setActiveModal('vip');
         return false;
       }
       if (skin.currency === 'coins') {
@@ -306,7 +533,7 @@ export function GameProvider({ children }) {
 
   const upgradeBallPower = useCallback(() => {
     const cost = 250 * save.ballPowerLevel;
-    if (save.ballPowerLevel >= 10 || save.coins < cost) {
+    if (save.ballPowerLevel >= 15 || save.coins < cost) {
       showToast(save.lang === 'ar' ? 'رصيد العملات غير كافٍ للترقية' : 'Not enough Coins');
       return false;
     }
@@ -322,7 +549,7 @@ export function GameProvider({ children }) {
 
   const upgradeStarterBalls = useCallback(() => {
     const cost = 220 * save.starterBallsLevel;
-    if (save.starterBallsLevel >= 10 || save.coins < cost) {
+    if (save.starterBallsLevel >= 15 || save.coins < cost) {
       showToast(save.lang === 'ar' ? 'رصيد العملات غير كافٍ للترقية' : 'Not enough Coins');
       return false;
     }
@@ -335,36 +562,6 @@ export function GameProvider({ children }) {
     showToast(save.lang === 'ar' ? 'تمت إضافة +2 كرة لبداية كل مرحلة!' : '+2 Starter Balls Upgraded!');
     return true;
   }, [save.starterBallsLevel, save.coins, save.lang, showToast]);
-
-  const applyStoreReward = useCallback(
-    (reward, title) => {
-      setSave((prev) => {
-        const nextSkins = [...prev.unlockedSkins];
-        if (reward.vip) {
-          for (const s of BALL_SKINS) {
-            if (s.vipOnly && !nextSkins.includes(s.id)) nextSkins.push(s.id);
-          }
-        }
-        const nextBoosters = { ...prev.boosters };
-        if (reward.boosters) {
-          Object.entries(reward.boosters).forEach(([k, v]) => {
-            nextBoosters[k] = (nextBoosters[k] || 0) + v;
-          });
-        }
-        return {
-          ...prev,
-          vip: prev.vip || Boolean(reward.vip),
-          coins: prev.coins + (reward.coins || 0),
-          gems: prev.gems + (reward.gems || 0),
-          unlockedSkins: nextSkins,
-          boosters: nextBoosters,
-        };
-      });
-      soundEngine.playVictory();
-      showToast(title);
-    },
-    [showToast]
-  );
 
   const claimMission = useCallback(
     (missionId) => {
@@ -399,7 +596,7 @@ export function GameProvider({ children }) {
       loginStreak: nextStreak,
     }));
     soundEngine.playVictory();
-    showToast(save.lang === 'ar' ? `صندوق اليوم ${nextStreak}: +${coins} عملة و +${gems} جوهرة!` : `Day ${nextStreak} Chest: +${coins} Coins & +${gems} Gems!`);
+    showToast(save.lang === 'ar' ? `صندوق اليوم ${nextStreak}: +${coins} ذهبي و +${gems} جوهرة!` : `Day ${nextStreak} Chest: +${coins} Gold & +${gems} Gems!`);
     return true;
   }, [save.lastLoginDate, save.loginStreak, save.vip, save.lang, showToast]);
 
@@ -435,11 +632,10 @@ export function GameProvider({ children }) {
 
   const watchRewardedAd = useCallback(
     ({ placement, labelAr, labelEn, onReward }) => {
-      // Only verified paid Google Play VIP members skip ads
-      if (save.vip) {
+      if (save.vip || save.noAds) {
         onReward();
         soundEngine.playVictory();
-        showToast(save.lang === 'ar' ? 'عضوية VIP بدون إعلانات — تم منح المكافأة ★' : 'VIP No-Ads — Reward Granted ★');
+        showToast(save.lang === 'ar' ? 'بدون إعلانات — تم منح المكافأة فوراً ★' : 'No-Ads Active — Instant Reward ★');
         return;
       }
       launchRewardedAd({
@@ -449,7 +645,7 @@ export function GameProvider({ children }) {
           soundEngine.playVictory();
         },
         onDismissed: () => {
-          showToast(save.lang === 'ar' ? 'لم تكتمل مشاهدة الإعلان — لم تُمنح المكافأة.' : 'Ad dismissed early — no reward granted.');
+          showToast(save.lang === 'ar' ? 'تم إغلاق الإعلان مبكراً — لم تُمنح المكافأة.' : 'Ad closed early — no reward granted.');
         },
         onOpenVideoPlayer: ({ adUnitId, durationSeconds }) => {
           setAdModal({
@@ -466,7 +662,7 @@ export function GameProvider({ children }) {
         },
       });
     },
-    [save.vip, save.lang, showToast]
+    [save.vip, save.noAds, save.lang, showToast]
   );
 
   const updateSettings = useCallback((patch) => {
@@ -495,14 +691,25 @@ export function GameProvider({ children }) {
     t,
     screen,
     navigate,
+    activeModal,
+    openModal,
+    closeModal,
     playConfig,
     startGame,
+    startRescueGame,
     activeSkin,
+    totalStarsEarned,
     effectiveBallDamage,
     effectiveStarterBalls,
     incrementMission,
     addCurrency,
     completeStage,
+    unlockRescueStepWithAd,
+    advanceGiftParadeStep,
+    claimStarChest,
+    claimFreeStoreGift,
+    claimVipDailyPack,
+    shareGame,
     recordEndlessScore,
     consumeBooster,
     addBooster,

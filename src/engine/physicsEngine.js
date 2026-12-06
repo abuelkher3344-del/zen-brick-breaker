@@ -127,6 +127,8 @@ export class ZenPhysicsEngine {
 
     this.mode = config.mode || 'stage';
     this.stageNum = config.stageNum || 1;
+    this.rescueStep = config.rescueStep || 0;
+    this.paused = false;
     this.theme = config.theme || 'dark';
     this.lang = config.lang || 'ar';
     this.skin = config.skin;
@@ -188,6 +190,14 @@ export class ZenPhysicsEngine {
     this.resize();
     this.setupBoard();
     this.startLoop();
+  }
+
+  setPaused(p) {
+    this.paused = Boolean(p);
+    if (this.paused) {
+      this.isPointerDown = false;
+      this.hasValidAim = false;
+    }
   }
 
   updateExternalConfig({ theme, lang, skin, ballDamage, aimSensitivity, aimControlMode, graphicsQuality }) {
@@ -323,7 +333,7 @@ export class ZenPhysicsEngine {
       this.spawnEndlessRow(3);
       this.initialTotalHp = 100;
     } else {
-      const spec = generateStageSpec(this.stageNum, this.mode === 'daily');
+      const spec = generateStageSpec(this.stageNum, this.mode === 'daily', this.mode === 'rescue');
       this.isBossStage = spec.isBoss;
       this.bossIntroTimer = spec.isBoss ? 2.4 : 0;
       if (spec.isBoss) {
@@ -387,7 +397,7 @@ export class ZenPhysicsEngine {
 
   // Seamless Dual-Mode Pointer Controls (Direct Forward Aim OR Pull-Back Slingshot + Sensitivity Smoothing)
   handlePointerDown(clientX, clientY) {
-    if (this.phase !== 'aiming') return;
+    if (this.paused || this.phase !== 'aiming') return;
     soundEngine.ensureContext();
     const pt = this.clientToCanvas(clientX, clientY);
     this.isPointerDown = true;
@@ -671,7 +681,9 @@ export class ZenPhysicsEngine {
       if (this.destroyed) return;
       const rawDt = Math.min(0.033, Math.max(0.001, (now - this.lastTime) / 1000));
       this.lastTime = now;
-      this.update(rawDt);
+      if (!this.paused) {
+        this.update(rawDt);
+      }
       this.render();
       this.rafId = requestAnimationFrame(tick);
     };
@@ -1036,6 +1048,8 @@ export class ZenPhysicsEngine {
         stars,
         isBoss: this.isBossStage,
         isDaily: this.mode === 'daily',
+        isRescue: this.mode === 'rescue',
+        rescueStep: this.rescueStep,
       });
       this.emitHud();
       return true;

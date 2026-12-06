@@ -19,9 +19,9 @@
     -webkit-user-select: none;
   }
 
-  /* Fluid proportional root font scaling for tablets & large screens */
+  /* Crisp fluid typography scaling across phones & tablets */
   html {
-    font-size: clamp(15px, 1.15vw + 11px, 19px);
+    font-size: clamp(15px, 1.05vw + 11.5px, 19px);
   }
 
   html[lang='ar'] body {
@@ -33,12 +33,148 @@
   }
 }
 
-/* Full-bleed responsive game shell & 60 FPS canvas */
 .app-fullscreen-shell {
   width: 100%;
   max-width: 100%;
   min-height: 100dvh;
   height: 100dvh;
+}
+
+/* Rich Dark Brick Wall Texture with Ambient Neon Glow */
+.brick-wall-bg {
+  background-color: #131724;
+  background-image:
+    radial-gradient(circle at 15% 12%, rgba(57, 255, 136, 0.14), transparent 38%),
+    radial-gradient(circle at 86% 16%, rgba(255, 62, 138, 0.14), transparent 36%),
+    radial-gradient(circle at 50% 88%, rgba(56, 189, 248, 0.12), transparent 42%),
+    linear-gradient(335deg, rgba(255, 255, 255, 0.032) 23px, transparent 23px),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.032) 23px, transparent 23px),
+    linear-gradient(335deg, rgba(255, 255, 255, 0.025) 23px, transparent 23px),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.025) 23px, transparent 23px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 58px 58px, 58px 58px, 58px 58px, 58px 58px;
+  background-position: 0 0, 0 0, 0 0, 0 2px, 4px 35px, 29px 31px, 34px 6px;
+}
+
+.brick-wall-light {
+  background-color: #f4efe3;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(57, 255, 136, 0.12), transparent 40%),
+    radial-gradient(circle at 84% 18%, rgba(255, 168, 56, 0.14), transparent 38%),
+    repeating-linear-gradient(0deg, rgba(20, 24, 36, 0.035) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(20, 24, 36, 0.03) 0 1px, transparent 1px 56px);
+}
+
+/* ============================================================================
+   3D GLOSSY ARCADE BUTTONS (Top Specular Shine + Prominent 3D Bottom Lip)
+   ============================================================================ */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+.btn-3d::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 6%;
+  right: 6%;
+  height: 40%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 100%);
+  pointer-events: none;
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.btn-3d-orange {
+  background: linear-gradient(180deg, #ffbe3d 0%, #f97316 100%);
+  border: 2px solid #ffe08a;
+  box-shadow: 0 5px 0 #b44708, 0 8px 16px rgba(0, 0, 0, 0.42);
+  color: #ffffff;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.45);
+}
+.btn-3d-orange:active:not(:disabled) {
+  box-shadow: 0 2px 0 #b44708, 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.btn-3d-gold {
+  background: linear-gradient(180deg, #fff066 0%, #f59e0b 100%);
+  border: 2px solid #fef9c3;
+  box-shadow: 0 5px 0 #b45309, 0 8px 16px rgba(245, 158, 11, 0.35);
+  color: #2b1402;
+}
+.btn-3d-gold:active:not(:disabled) {
+  box-shadow: 0 2px 0 #b45309, 0 3px 8px rgba(245, 158, 11, 0.3);
+}
+
+.btn-3d-green {
+  background: linear-gradient(180deg, #4dff91 0%, #16a34a 100%);
+  border: 2px solid #bbf7d0;
+  box-shadow: 0 5px 0 #14532d, 0 8px 18px rgba(57, 255, 136, 0.34);
+  color: #052e16;
+}
+.btn-3d-green:active:not(:disabled) {
+  box-shadow: 0 2px 0 #14532d, 0 3px 8px rgba(57, 255, 136, 0.25);
+}
+
+.btn-3d-red {
+  background: linear-gradient(180deg, #ff5c77 0%, #dc2626 100%);
+  border: 2px solid #fecdd3;
+  box-shadow: 0 5px 0 #881337, 0 8px 16px rgba(225, 29, 72, 0.38);
+  color: #ffffff;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.45);
+}
+.btn-3d-red:active:not(:disabled) {
+  box-shadow: 0 2px 0 #881337, 0 3px 8px rgba(225, 29, 72, 0.3);
+}
+
+.btn-3d-pink {
+  background: linear-gradient(180deg, #ff66b2 0%, #db2777 100%);
+  border: 2px solid #fbcfe8;
+  box-shadow: 0 5px 0 #831843, 0 8px 16px rgba(219, 39, 119, 0.38);
+  color: #ffffff;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.45);
+}
+.btn-3d-pink:active:not(:disabled) {
+  box-shadow: 0 2px 0 #831843, 0 3px 8px rgba(219, 39, 119, 0.3);
+}
+
+.btn-3d-blue {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+  border: 2px solid #bae6fd;
+  box-shadow: 0 5px 0 #1e3a8a, 0 8px 16px rgba(37, 99, 235, 0.38);
+  color: #ffffff;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.45);
+}
+.btn-3d-blue:active:not(:disabled) {
+  box-shadow: 0 2px 0 #1e3a8a, 0 3px 8px rgba(37, 99, 235, 0.3);
+}
+
+.btn-3d-purple {
+  background: linear-gradient(180deg, #c084fc 0%, #7c3aed 100%);
+  border: 2px solid #e9d5ff;
+  box-shadow: 0 5px 0 #4c1d95, 0 8px 16px rgba(124, 58, 237, 0.38);
+  color: #ffffff;
+  text-shadow: 0 1.5px 2px rgba(0, 0, 0, 0.45);
+}
+.btn-3d-purple:active:not(:disabled) {
+  box-shadow: 0 2px 0 #4c1d95, 0 3px 8px rgba(124, 58, 237, 0.3);
+}
+
+/* Glossy Arcade Ribbon Header */
+.arcade-ribbon-red {
+  background: linear-gradient(180deg, #ff5b76 0%, #dc2626 60%, #b91c1c 100%);
+  border: 2.5px solid #ffd466;
+  box-shadow: 0 5px 0 #7f1d1d, 0 10px 24px rgba(220, 38, 38, 0.45);
+}
+
+.arcade-panel {
+  background: linear-gradient(180deg, rgba(30, 41, 66, 0.96) 0%, rgba(19, 25, 42, 0.98) 100%);
+  border: 2.5px solid rgba(57, 255, 136, 0.45);
+  box-shadow: 0 0 28px rgba(57, 255, 136, 0.16), 0 16px 40px rgba(0, 0, 0, 0.65);
 }
 
 .game-canvas {
@@ -59,24 +195,24 @@
 }
 
 .cozy-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.32);
   border-radius: 999px;
 }
 
 .cozy-card-dark {
-  background: rgba(38, 52, 80, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(31, 43, 68, 0.95);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
 }
 
 .cozy-card-light {
   background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(24, 34, 52, 0.12);
+  border: 1.5px solid rgba(24, 34, 52, 0.14);
 }
 
 @keyframes gentlePop {
   0% {
     opacity: 0;
-    transform: scale(0.95) translateY(6px);
+    transform: scale(0.92) translateY(8px);
   }
   100% {
     opacity: 1;
@@ -84,6 +220,19 @@
   }
 }
 
+@keyframes stagePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(57, 255, 136, 0.7), 0 0 18px rgba(255, 232, 84, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(57, 255, 136, 0), 0 0 28px rgba(57, 255, 136, 0.85);
+  }
+}
+
 .animate-gentle-pop {
   animation: gentlePop 0.22s ease-out both;
+}
+
+.animate-stage-pulse {
+  animation: stagePulse 1.8s ease-in-out infinite;
 }
