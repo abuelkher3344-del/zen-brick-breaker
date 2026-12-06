@@ -191,7 +191,7 @@ function GameShell() {
         {screen !== 'play' && (
           <nav
             id="bottom-nav-bar"
-            className={`fixed bottom-0 inset-x-0 w-full z-30 px-2 sm:px-4 md:px-6 pt-2 pb-2.5 sm:py-2.5 border-t-2 backdrop-blur-md ${
+            className={`fixed bottom-0 inset-x-0 w-full z-30 px-2 sm:px-4 md:px-6 pt-3.5 pb-2.5 sm:pt-3.5 sm:pb-3 border-t-2 backdrop-blur-md ${
               isDark
                 ? 'bg-[#121726]/95 border-white/15 shadow-[0_-8px_24px_rgba(0,0,0,0.55)]'
                 : 'bg-white/95 border-slate-300'

@@ -97,7 +97,7 @@ export default function GiftParadeModal() {
                     {claimed ? '✅' : locked ? '🔒' : st.isGrand ? '🏆' : st.kind === 'ad' ? '🎬' : st.kind === 'paid' ? '💎' : '🎁'}
                   </div>
                   <div className="min-w-0 text-white">
-                    <div className="text-sm font-black drop-shadow-sm truncate">
+                    <div className="text-sm font-black drop-shadow-sm leading-snug">
                       {isAr ? st.titleAr : st.titleEn}
                     </div>
                     <div className="text-xs font-extrabold text-[#FFF9C4] mt-0.5">

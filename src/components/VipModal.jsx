@@ -132,7 +132,7 @@ export default function VipModal() {
           </div>
 
           {/* 3 Big Glossy Subscription Buttons (Weekly / Monthly / Yearly) */}
-          <div className="grid grid-cols-3 gap-2.5 pt-1">
+          <div className="grid grid-cols-3 gap-2.5 pt-3.5">
             {VIP_PLANS.map((plan) => {
               const isBusy = busySku === plan.sku;
               const isSelected = save.vipPlan === plan.sku;

@@ -175,9 +175,9 @@ export default function RescueModal() {
                     {completed ? <CheckCircle2 className="w-7 h-7" /> : unlocked ? st.step : <Lock className="w-5 h-5" />}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm md:text-base font-black text-white flex items-center gap-1.5">
+                    <div className="text-sm md:text-base font-black text-white flex items-center gap-1.5 leading-snug">
                       {st.step === 5 && <Trophy className="w-4 h-4 text-[#FFE854] shrink-0" />}
-                      <span className="truncate">{isAr ? st.titleAr : st.titleEn}</span>
+                      <span>{isAr ? st.titleAr : st.titleEn}</span>
                     </div>
                     <div className="text-xs md:text-sm font-extrabold text-[#FFE854] mt-0.5">
                       🎁 {isAr ? st.descAr : st.descEn}

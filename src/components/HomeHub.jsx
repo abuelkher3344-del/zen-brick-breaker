@@ -72,7 +72,7 @@ export default function HomeHub() {
           Left: Star Progress Bar + Lucky Wheel | Right: Gift Parade, VIP, +200%
          ===================================================================== */}
       <div
-        className={`w-full px-2.5 sm:px-4 md:px-6 py-2.5 shrink-0 border-b ${
+        className={`w-full px-2.5 sm:px-4 md:px-6 pt-3.5 pb-2.5 shrink-0 border-b ${
           isDark ? 'bg-[#171E30]/90 border-white/10' : 'bg-white/85 border-slate-300/70'
         }`}
       >

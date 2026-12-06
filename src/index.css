@@ -67,26 +67,28 @@
 /* ============================================================================
    3D GLOSSY ARCADE BUTTONS (Top Specular Shine + Prominent 3D Bottom Lip)
    ============================================================================ */
-.btn-3d {
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
-}
+@layer components {
+  .btn-3d {
+    position: relative;
+    overflow: visible;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+  }
 
-.btn-3d::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 6%;
-  right: 6%;
-  height: 40%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 100%);
-  pointer-events: none;
-}
+  .btn-3d::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 10%;
+    right: 10%;
+    height: 36%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 100%);
+    pointer-events: none;
+  }
 
-.btn-3d:active:not(:disabled) {
-  transform: translateY(3px);
+  .btn-3d:active:not(:disabled) {
+    transform: translateY(3px);
+  }
 }
 
 .btn-3d-orange {
