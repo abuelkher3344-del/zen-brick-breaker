@@ -131,10 +131,10 @@ export default function StarterPackModal() {
             </div>
             <div className="grid grid-cols-4 gap-2 text-center">
               {[
-                { icon: '💥', labelAr: 'تدمير صف', labelEn: 'Clear Row' },
-                { icon: '🔥', labelAr: 'مضاعفة ×2', labelEn: '2x Balls' },
-                { icon: '⚡', labelAr: 'ليزر متقاطع', labelEn: 'Laser' },
-                { icon: '➕', labelAr: '+5 كرات', labelEn: '+5 Balls' },
+                { icon: '🧱', labelAr: 'تكسير الصف', labelEn: 'Row Smash' },
+                { icon: '🟢', labelAr: 'مضاعفة ×2', labelEn: '2x Balls' },
+                { icon: '💥', labelAr: 'قنبلة مربعة', labelEn: 'Mega Bomb' },
+                { icon: '🔫', labelAr: 'مدفع ليزر', labelEn: 'Laser Gun' },
               ].map((item, i) => (
                 <div key={i} className="rounded-xl py-2 px-1 bg-black/35 border border-white/15">
                   <div className="text-xl">{item.icon}</div>

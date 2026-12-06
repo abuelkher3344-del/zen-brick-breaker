@@ -1,6 +1,8 @@
-// Bilingual AR/EN Arcade Catalog: 3,000 Stages (with Bosses & Easy Rest Levels),
-// 16 Glossy Ball Skins, VIP 3-Tier Subscriptions, Starter Pack (+200%), Gift Parade,
-// 5-Step Rescue Ladder, Pause Quick Deals, Coins Store & Daily Spin Rewards.
+// Bilingual AR/EN Arcade Catalog (v2.1.0):
+// - 3,000 Progressive Stages (Smart Challenge -> Easy Fun Breather Rhythm + Bosses every 10th)
+// - 4 Core In-Game Power-ups (Clear Bottom Row, Double Balls, Square Bomb, Laser Cannon)
+// - 5-Tab Full-Screen Arcade Store (Daily, Deals, Items, Gold, Balls)
+// - 16 Custom-Rendered Ball Skins (Basketball, Fireball, Starball, Featured Neon Pro, Stage Unlocks & VIP)
 
 import { MONETIZATION_CONFIG } from '../monetization-config';
 
@@ -8,24 +10,413 @@ const { productIds } = MONETIZATION_CONFIG.googlePlayBilling;
 
 export const TOTAL_STAGES = 3000;
 
+// ============================================================================
+// 4 CORE IN-GAME POWER-UPS (Unified across Gameplay Bar & Store "العنصر" Tab)
+// ============================================================================
+export const POWERUPS_CATALOG = [
+  {
+    key: 'clearRow',
+    nameAr: 'تكسير الصف السفلي',
+    shortAr: 'تكسير الطوب',
+    nameEn: 'Smash Bottom Row',
+    shortEn: 'Row Smash',
+    descAr: 'يدمّر الصف الأقرب للقاع فوراً لإنقاذك قبل الخسارة!',
+    descEn: 'Instantly smashes the lowest row of bricks to save you!',
+    packQty: 3,
+    packPriceGold: 200,
+    singlePriceGold: 70,
+    accent: '#FF922B',
+    btnStyle: 'btn-3d-orange',
+    glow: 'rgba(255, 146, 43, 0.65)',
+  },
+  {
+    key: 'doubleBalls',
+    nameAr: 'مضاعفة الكور ×2',
+    shortAr: 'مضاعفة الكور',
+    nameEn: 'Double Balls ×2',
+    shortEn: '2x Balls',
+    descAr: 'يضاعف عدد الكور ويزيد قوة الضربة في الطلقة الحالية!',
+    descEn: 'Doubles your balls & boosts hit power for the current shot!',
+    packQty: 3,
+    packPriceGold: 200,
+    singlePriceGold: 70,
+    accent: '#39FF88',
+    btnStyle: 'btn-3d-green',
+    glow: 'rgba(57, 255, 136, 0.65)',
+  },
+  {
+    key: 'squareBomb',
+    nameAr: 'القنبلة المربعة',
+    shortAr: 'قنبلة مربعة',
+    nameEn: 'Square Mega Bomb',
+    shortEn: 'Mega Bomb',
+    descAr: 'تفجّر وتقلل نقاط جميع الطوب في مساحة واسعة بانفجار مزلزل!',
+    descEn: 'Blasts a wide area of bricks with massive shockwave damage!',
+    packQty: 3,
+    packPriceGold: 200,
+    singlePriceGold: 70,
+    accent: '#FF4E88',
+    btnStyle: 'btn-3d-pink',
+    glow: 'rgba(255, 78, 136, 0.68)',
+  },
+  {
+    key: 'crossLaser',
+    nameAr: 'مدفع الليزر',
+    shortAr: 'مدفع الليزر',
+    nameEn: 'Laser Cannon',
+    shortEn: 'Laser Gun',
+    descAr: 'يطلق أشعة ليزر فائقة تخترق صفوف وأعمدة الطوب وتدمّرها فوراً!',
+    descEn: 'Fires twin high-energy laser cannons piercing bricks instantly!',
+    packQty: 3,
+    packPriceGold: 180,
+    originalPriceGold: 200,
+    singlePriceGold: 65,
+    badgeAr: 'الأفضل',
+    badgeEn: 'BEST',
+    accent: '#A855F7',
+    btnStyle: 'btn-3d-purple',
+    glow: 'rgba(168, 85, 247, 0.7)',
+  },
+];
+
+// ============================================================================
+// STORE TAB 2: "صفقة" (3 OFFICIAL DEALS PACKS)
+// ============================================================================
+export const STORE_DEAL_PACKS = [
+  {
+    sku: productIds.dealBasic,
+    type: 'deal',
+    badgeAr: 'صفقة',
+    badgeEn: 'DEAL',
+    titleAr: 'الحزمة الأساسية',
+    titleEn: 'Starter Bundle',
+    descAr: '2,500 ذهب + 10 تكسير طوب + 10 قنبلة مربعة',
+    descEn: '2,500 Gold + 10 Row Smash + 10 Mega Bomb',
+    priceAr: '7.99 ر.س',
+    priceDisplay: '$1.99',
+    gradient: 'from-[#2563EB] via-[#1D4ED8] to-[#0F172A]',
+    border: 'border-[#7CE8FF]',
+    reward: {
+      coins: 2500,
+      boosters: { clearRow: 10, squareBomb: 10 },
+    },
+    itemsPreview: [
+      { key: 'gold', qty: '2,500', labelAr: 'ذهب', labelEn: 'Gold' },
+      { key: 'clearRow', qty: '×10', labelAr: 'تكسير', labelEn: 'Smash' },
+      { key: 'squareBomb', qty: '×10', labelAr: 'قنبلة', labelEn: 'Bomb' },
+    ],
+  },
+  {
+    sku: productIds.dealExpert,
+    type: 'deal',
+    badgeAr: 'صفقة',
+    badgeEn: 'DEAL',
+    titleAr: 'حزمة الخبراء',
+    titleEn: 'Pro Expert Pack',
+    descAr: '4,500 ذهب + 20 مضاعفة كور + 20 قنبلة مربعة + 20 ليزر',
+    descEn: '4,500 Gold + 20 Double Balls + 20 Bombs + 20 Lasers',
+    priceAr: '14.99 ر.س',
+    priceDisplay: '$3.99',
+    gradient: 'from-[#EA580C] via-[#C2410C] to-[#1E1B4B]',
+    border: 'border-[#FFE854]',
+    reward: {
+      coins: 4500,
+      boosters: { doubleBalls: 20, squareBomb: 20, crossLaser: 20 },
+    },
+    itemsPreview: [
+      { key: 'gold', qty: '4,500', labelAr: 'ذهب', labelEn: 'Gold' },
+      { key: 'doubleBalls', qty: '×20', labelAr: 'مضاعفة', labelEn: '2x' },
+      { key: 'squareBomb', qty: '×20', labelAr: 'قنبلة', labelEn: 'Bomb' },
+      { key: 'crossLaser', qty: '×20', labelAr: 'ليزر', labelEn: 'Laser' },
+    ],
+  },
+  {
+    sku: productIds.dealSpecial,
+    type: 'deal',
+    badgeAr: 'الأفضل',
+    badgeEn: 'BEST',
+    isBest: true,
+    titleAr: 'حزمة خاصة',
+    titleEn: 'Ultimate Special Pack',
+    descAr: '8,000 ذهب + 40 تكسير طوب + 40 مضاعفة كور + 40 مدفع ليزر',
+    descEn: '8,000 Gold + 40 Row Smash + 40 Double Balls + 40 Lasers',
+    priceAr: '24.99 ر.س',
+    priceDisplay: '$6.99',
+    gradient: 'from-[#DB2777] via-[#9333EA] to-[#1E1B4B]',
+    border: 'border-[#FFE854]',
+    reward: {
+      coins: 8000,
+      boosters: { clearRow: 40, doubleBalls: 40, crossLaser: 40 },
+    },
+    itemsPreview: [
+      { key: 'gold', qty: '8,000', labelAr: 'ذهب', labelEn: 'Gold' },
+      { key: 'clearRow', qty: '×40', labelAr: 'تكسير', labelEn: 'Smash' },
+      { key: 'doubleBalls', qty: '×40', labelAr: 'مضاعفة', labelEn: '2x' },
+      { key: 'crossLaser', qty: '×40', labelAr: 'ليزر', labelEn: 'Laser' },
+    ],
+  },
+];
+
+// ============================================================================
+// STORE TAB 4: "ذهب" (5 OFFICIAL GOLD TIERS WITH +10%..+50% BONUS BADGES)
+// ============================================================================
+export const STORE_GOLD_PACKS = [
+  {
+    sku: productIds.gold200,
+    type: 'coins',
+    amount: 200,
+    titleAr: '200 عملة ذهبية',
+    titleEn: '200 Gold Coins',
+    priceAr: '3.99 ر.س',
+    priceDisplay: '$0.99',
+    tierIcon: '🪙',
+    reward: { coins: 200 },
+  },
+  {
+    sku: productIds.gold550,
+    type: 'coins',
+    amount: 550,
+    badgeAr: '+10%',
+    badgeEn: '+10%',
+    titleAr: '550 عملة ذهبية',
+    titleEn: '550 Gold Coins',
+    priceAr: '7.99 ر.س',
+    priceDisplay: '$1.99',
+    tierIcon: '💰',
+    reward: { coins: 550 },
+  },
+  {
+    sku: productIds.gold1200,
+    type: 'coins',
+    amount: 1200,
+    badgeAr: '+20%',
+    badgeEn: '+20%',
+    titleAr: '1,200 عملة ذهبية',
+    titleEn: '1,200 Gold Coins',
+    priceAr: '14.99 ر.س',
+    priceDisplay: '$3.99',
+    tierIcon: '🏺',
+    reward: { coins: 1200 },
+  },
+  {
+    sku: productIds.gold3900,
+    type: 'coins',
+    amount: 3900,
+    badgeAr: '+30%',
+    badgeEn: '+30%',
+    titleAr: '3,900 عملة ذهبية',
+    titleEn: '3,900 Gold Coins',
+    priceAr: '36.99 ر.س',
+    priceDisplay: '$9.99',
+    tierIcon: '🧰',
+    reward: { coins: 3900 },
+  },
+  {
+    sku: productIds.gold7500,
+    type: 'coins',
+    amount: 7500,
+    badgeAr: '+50%',
+    badgeEn: '+50%',
+    isBest: true,
+    titleAr: '7,500 عملة ذهبية',
+    titleEn: '7,500 Gold Vault',
+    priceAr: '59.99 ر.س',
+    priceDisplay: '$16.99',
+    tierIcon: '👑',
+    reward: { coins: 7500 },
+  },
+];
+
+// ============================================================================
+// STORE TAB 5: "كرة" (16 CUSTOM-DRAWN ARCADE BALL SKINS — GOLD, STAGE UNLOCK & VIP)
+// ============================================================================
 export const BALL_SKINS = [
-  { id: 'neon_green', nameAr: 'النيون الأخضر المتوهج', nameEn: 'Neon Green Glow', style: 'neon_green', core: '#39FF88', edge: '#059648', trail: 'rgba(57, 255, 136, 0.58)', currency: 'coins', price: 0, bonusPower: 0 },
-  { id: 'pearl', nameAr: 'لؤلؤة زين', nameEn: 'Classic Pearl', style: 'pearl', core: '#FFF7E8', edge: '#DEC5A0', trail: 'rgba(247, 226, 192, 0.44)', currency: 'coins', price: 250, bonusPower: 0 },
-  { id: 'wood', nameAr: 'خشب البلوط', nameEn: 'Warm Oak', style: 'wood', core: '#D4A373', edge: '#9C6B43', trail: 'rgba(212, 163, 115, 0.44)', currency: 'coins', price: 350, bonusPower: 0 },
-  { id: 'jade', nameAr: 'اليشم الزمردي', nameEn: 'Emerald Jade', style: 'jade', core: '#90DAC3', edge: '#4E9A84', trail: 'rgba(124, 203, 179, 0.46)', currency: 'coins', price: 500, bonusPower: 0 },
-  { id: 'sakura', nameAr: 'زهرة الساكورا', nameEn: 'Sakura Pink', style: 'sakura', core: '#FF85B3', edge: '#C8296B', trail: 'rgba(255, 133, 179, 0.48)', currency: 'coins', price: 650, bonusPower: 0 },
-  { id: 'crystal', nameAr: 'كريستال جليدي', nameEn: 'Frosted Crystal', style: 'crystal', core: '#7CE8FF', edge: '#0284C7', trail: 'rgba(124, 232, 255, 0.50)', currency: 'coins', price: 850, bonusPower: 1 },
-  { id: 'lavender', nameAr: 'قمر اللافندر', nameEn: 'Neon Violet Moon', style: 'moon', core: '#D49BFF', edge: '#7E22CE', trail: 'rgba(196, 132, 252, 0.48)', currency: 'coins', price: 1000, bonusPower: 1 },
-  { id: 'terracotta', nameAr: 'شمس البرتقال', nameEn: 'Blaze Sun', style: 'terracotta', core: '#FFAD5C', edge: '#D94B0A', trail: 'rgba(255, 152, 67, 0.48)', currency: 'coins', price: 1200, bonusPower: 1 },
-  { id: 'coral', nameAr: 'مرجان نيون', nameEn: 'Neon Coral', style: 'coral', core: '#FF758F', edge: '#BE123C', trail: 'rgba(255, 117, 143, 0.48)', currency: 'coins', price: 1400, bonusPower: 1 },
-  { id: 'gold', nameAr: 'الذهب اللامع', nameEn: 'Radiant Gold', style: 'gold', core: '#FFF066', edge: '#D97706', trail: 'rgba(255, 224, 84, 0.54)', currency: 'coins', price: 1800, bonusPower: 2 },
-  { id: 'ember', nameAr: 'شعلة النيزك', nameEn: 'Meteor Flame', style: 'ember', core: '#FFBE76', edge: '#C0392B', trail: 'rgba(255, 136, 77, 0.54)', currency: 'gems', price: 35, bonusPower: 2 },
-  { id: 'saturn', nameAr: 'كوكب زحل', nameEn: 'Saturn Ring', style: 'planet', core: '#FCE29B', edge: '#B28F5E', trail: 'rgba(252, 226, 155, 0.50)', currency: 'gems', price: 45, bonusPower: 2 },
-  { id: 'copper', nameAr: 'نجمة النحاس', nameEn: 'Copper Star', style: 'copper', core: '#F3B48A', edge: '#965A38', trail: 'rgba(243, 180, 138, 0.48)', currency: 'gems', price: 55, bonusPower: 2 },
-  { id: 'nebula', nameAr: 'سديم المجرة', nameEn: 'Galaxy Nebula', style: 'nebula', core: '#D8B4FE', edge: '#6D28D9', trail: 'rgba(192, 132, 252, 0.54)', currency: 'gems', price: 70, bonusPower: 3 },
-  { id: 'prism', nameAr: 'منشور الزمرد', nameEn: 'Emerald Prism', style: 'prism', core: '#5EFFA8', edge: '#059669', trail: 'rgba(94, 255, 168, 0.54)', currency: 'gems', price: 85, bonusPower: 3 },
-  { id: 'royal', nameAr: 'مخمل ملكي (VIP)', nameEn: 'Velvet Royal (VIP)', style: 'royal', core: '#F0ABFC', edge: '#9333EA', trail: 'rgba(240, 171, 252, 0.58)', currency: 'vip', price: 0, bonusPower: 4, vipOnly: true },
-  { id: 'aurora', nameAr: 'تاج الشفق (VIP)', nameEn: 'Aurora Crown (VIP)', style: 'aurora', core: '#67E8F9', edge: '#2563EB', trail: 'rgba(103, 232, 249, 0.58)', currency: 'vip', price: 0, bonusPower: 5, vipOnly: true },
+  {
+    id: 'neon_green',
+    nameAr: 'كرة النيون الأخضر',
+    nameEn: 'Neon Green Glow',
+    style: 'neon_green',
+    core: '#39FF88',
+    edge: '#059648',
+    trail: 'rgba(57, 255, 136, 0.58)',
+    currency: 'coins',
+    price: 0,
+    bonusPower: 0,
+  },
+  {
+    id: 'basketball',
+    nameAr: 'كرة السلة',
+    nameEn: 'Pro Basketball',
+    style: 'basketball',
+    core: '#FF8C1A',
+    edge: '#C2410C',
+    trail: 'rgba(255, 140, 26, 0.56)',
+    currency: 'coins',
+    price: 300,
+    bonusPower: 1,
+  },
+  {
+    id: 'fireball',
+    nameAr: 'الكرة النارية البرتقالية',
+    nameEn: 'Blazing Fireball',
+    style: 'fireball',
+    core: '#FFE066',
+    edge: '#EA580C',
+    trail: 'rgba(255, 102, 26, 0.65)',
+    currency: 'coins',
+    price: 600,
+    bonusPower: 1,
+  },
+  {
+    id: 'neon_pro',
+    nameAr: 'كرة النيون الخارقة',
+    nameEn: 'Hyper Neon Ball',
+    style: 'neon_pro',
+    core: '#FF5CE5',
+    edge: '#7C3AED',
+    trail: 'rgba(255, 92, 229, 0.66)',
+    currency: 'coins',
+    price: 1200,
+    bonusPower: 3,
+    featured: true, // Displays "الأفضل" badge!
+  },
+  {
+    id: 'starball',
+    nameAr: 'كرة النجمة الذهبية',
+    nameEn: 'Golden Star Ball',
+    style: 'starball',
+    core: '#FFF066',
+    edge: '#D97706',
+    trail: 'rgba(255, 232, 84, 0.62)',
+    currency: 'coins',
+    price: 850,
+    unlockStage: 10, // Free unlock at Stage 10 OR buy early with Gold!
+    bonusPower: 2,
+  },
+  {
+    id: 'plasma_bolt',
+    nameAr: 'كرة البرق السماوي',
+    nameEn: 'Electric Plasma',
+    style: 'plasma_bolt',
+    core: '#67E8F9',
+    edge: '#0284C7',
+    trail: 'rgba(56, 249, 255, 0.60)',
+    currency: 'coins',
+    price: 1000,
+    unlockStage: 20, // Free unlock at Stage 20 OR buy early with Gold!
+    bonusPower: 2,
+  },
+  {
+    id: 'soccer',
+    nameAr: 'الكرة الكلاسيكية',
+    nameEn: 'Classic Pearl',
+    style: 'pearl',
+    core: '#FFF7E8',
+    edge: '#CBD5E1',
+    trail: 'rgba(248, 250, 252, 0.48)',
+    currency: 'coins',
+    price: 400,
+    bonusPower: 1,
+  },
+  {
+    id: 'sakura',
+    nameAr: 'زهرة الساكورا',
+    nameEn: 'Sakura Pink',
+    style: 'sakura',
+    core: '#FF85B3',
+    edge: '#C8296B',
+    trail: 'rgba(255, 133, 179, 0.52)',
+    currency: 'coins',
+    price: 550,
+    bonusPower: 1,
+  },
+  {
+    id: 'crystal',
+    nameAr: 'كريستال جليدي',
+    nameEn: 'Frosted Crystal',
+    style: 'crystal',
+    core: '#7CE8FF',
+    edge: '#0284C7',
+    trail: 'rgba(124, 232, 255, 0.54)',
+    currency: 'coins',
+    price: 750,
+    bonusPower: 1,
+  },
+  {
+    id: 'lavender',
+    nameAr: 'قمر اللافندر',
+    nameEn: 'Neon Violet Moon',
+    style: 'moon',
+    core: '#D49BFF',
+    edge: '#7E22CE',
+    trail: 'rgba(196, 132, 252, 0.52)',
+    currency: 'coins',
+    price: 950,
+    bonusPower: 2,
+  },
+  {
+    id: 'saturn',
+    nameAr: 'كوكب زحل',
+    nameEn: 'Saturn Ring',
+    style: 'planet',
+    core: '#FCE29B',
+    edge: '#B28F5E',
+    trail: 'rgba(252, 226, 155, 0.54)',
+    currency: 'coins',
+    price: 1400,
+    unlockStage: 35,
+    bonusPower: 2,
+  },
+  {
+    id: 'nebula',
+    nameAr: 'سديم المجرة',
+    nameEn: 'Galaxy Nebula',
+    style: 'nebula',
+    core: '#D8B4FE',
+    edge: '#6D28D9',
+    trail: 'rgba(192, 132, 252, 0.58)',
+    currency: 'coins',
+    price: 1700,
+    bonusPower: 3,
+  },
+  {
+    id: 'prism',
+    nameAr: 'منشور الزمرد',
+    nameEn: 'Emerald Prism',
+    style: 'prism',
+    core: '#5EFFA8',
+    edge: '#059669',
+    trail: 'rgba(94, 255, 168, 0.56)',
+    currency: 'coins',
+    price: 2000,
+    bonusPower: 3,
+  },
+  {
+    id: 'royal',
+    nameAr: 'مخمل ملكي (VIP)',
+    nameEn: 'Velvet Royal (VIP)',
+    style: 'royal',
+    core: '#F0ABFC',
+    edge: '#9333EA',
+    trail: 'rgba(240, 171, 252, 0.62)',
+    currency: 'vip',
+    price: 0,
+    bonusPower: 4,
+    vipOnly: true,
+  },
+  {
+    id: 'aurora',
+    nameAr: 'تاج الشفق (VIP)',
+    nameEn: 'Aurora Crown (VIP)',
+    style: 'aurora',
+    core: '#67E8F9',
+    edge: '#2563EB',
+    trail: 'rgba(103, 232, 249, 0.62)',
+    currency: 'vip',
+    price: 0,
+    bonusPower: 5,
+    vipOnly: true,
+  },
 ];
 
 export const STARTER_PACK = {
@@ -41,7 +432,7 @@ export const STARTER_PACK = {
   reward: {
     coins: 600,
     gems: 25,
-    boosters: { clearRow: 2, doubleBalls: 2, crossLaser: 2, addFive: 2 },
+    boosters: { clearRow: 2, doubleBalls: 2, squareBomb: 2, crossLaser: 2 },
   },
 };
 
@@ -55,7 +446,7 @@ export const VIP_PLANS = [
     priceDisplay: '$2.49 / wk',
     badgeAr: 'تجربة سريعة',
     badgeEn: 'Flexible',
-    reward: { vip: true, coins: 300, gems: 30, boosters: { clearRow: 1, doubleBalls: 1, crossLaser: 1, addFive: 1 } },
+    reward: { vip: true, coins: 300, gems: 30, boosters: { clearRow: 1, doubleBalls: 1, squareBomb: 1, crossLaser: 1 } },
   },
   {
     sku: productIds.vipMonthly,
@@ -67,7 +458,7 @@ export const VIP_PLANS = [
     badgeAr: 'الأكثر شعبية ★',
     badgeEn: 'Popular ★',
     highlight: true,
-    reward: { vip: true, coins: 1000, gems: 80, boosters: { clearRow: 3, doubleBalls: 3, crossLaser: 3, addFive: 3 } },
+    reward: { vip: true, coins: 1000, gems: 80, boosters: { clearRow: 3, doubleBalls: 3, squareBomb: 3, crossLaser: 3 } },
   },
   {
     sku: productIds.vipYearly,
@@ -78,7 +469,7 @@ export const VIP_PLANS = [
     priceDisplay: '$39.99 / yr',
     badgeAr: 'توفير 65%',
     badgeEn: 'Save 65%',
-    reward: { vip: true, coins: 3500, gems: 250, boosters: { clearRow: 8, doubleBalls: 8, crossLaser: 8, addFive: 8 } },
+    reward: { vip: true, coins: 3500, gems: 250, boosters: { clearRow: 8, doubleBalls: 8, squareBomb: 8, crossLaser: 8 } },
   },
 ];
 
@@ -90,12 +481,12 @@ export const PAUSE_QUICK_OFFERS = [
     badgeEn: 'DEAL',
     titleAr: 'الحزمة الأساسية',
     titleEn: 'Basic Deal',
-    descAr: '600 ذهبي + ×2 كل أداة',
-    descEn: '600 Gold + 2x All Items',
-    priceAr: '3.99 ر.س',
-    priceDisplay: '$0.99',
+    descAr: '2,500 ذهب + 10 تكسير + 10 قنبلة',
+    descEn: '2,500 Gold + 10 Smash + 10 Bombs',
+    priceAr: '7.99 ر.س',
+    priceDisplay: '$1.99',
     accent: 'from-[#38BDF8] to-[#2563EB]',
-    reward: { coins: 600, boosters: { clearRow: 2, doubleBalls: 2, crossLaser: 2, addFive: 2 } },
+    reward: { coins: 2500, boosters: { clearRow: 10, squareBomb: 10 } },
   },
   {
     sku: productIds.pauseSpecialDeal,
@@ -104,92 +495,16 @@ export const PAUSE_QUICK_OFFERS = [
     badgeEn: 'BEST',
     titleAr: 'حزمة خاصة',
     titleEn: 'Special Pack',
-    descAr: '2,000 ذهبي + 30 💎 + ×4 كل أداة',
-    descEn: '2,000 Gold + 30 💎 + 4x Items',
-    priceAr: '11.99 ر.س',
-    priceDisplay: '$2.99',
+    descAr: '8,000 ذهب + 40 تكسير + 40 مضاعفة + 40 ليزر',
+    descEn: '8,000 Gold + 40 Smash + 40 2x + 40 Laser',
+    priceAr: '24.99 ر.س',
+    priceDisplay: '$6.99',
     accent: 'from-[#FF66B2] to-[#9333EA]',
-    reward: { coins: 2000, gems: 30, boosters: { clearRow: 4, doubleBalls: 4, crossLaser: 4, addFive: 4 } },
+    reward: { coins: 8000, boosters: { clearRow: 40, doubleBalls: 40, crossLaser: 40 } },
   },
 ];
 
-export const STORE_PACKS = [
-  {
-    sku: productIds.noAds,
-    type: 'noads',
-    oneTime: true,
-    titleAr: 'إزالة جميع الإعلانات للأبد',
-    titleEn: 'Remove All Ads Forever',
-    descAr: 'لعب صافي بلا انقطاع + 500 عملة ذهبية هدية فورية!',
-    descEn: 'Pure uninterrupted gameplay + 500 Bonus Gold Coins!',
-    priceDisplay: '$2.99',
-    priceAr: '11.99 ر.س',
-    badgeAr: 'الأكثر طلباً',
-    badgeEn: 'Most Wanted',
-    reward: { noAds: true, coins: 500 },
-  },
-  {
-    sku: productIds.coins1000,
-    type: 'coins',
-    titleAr: 'كيس 1,000 عملة ذهبية',
-    titleEn: '1,000 Gold Coins Bag',
-    descAr: 'لترقية الكور وشراء الأشكال اللامعة فوراً',
-    descEn: 'Upgrade ball power and unlock glossy skins',
-    priceDisplay: '$0.99',
-    priceAr: '3.99 ر.س',
-    reward: { coins: 1000 },
-  },
-  {
-    sku: productIds.coins3000,
-    type: 'coins',
-    titleAr: 'صندوق 3,500 عملة ذهبية',
-    titleEn: '3,500 Gold Coins Chest',
-    descAr: '+500 عملة إضافية مجانية مع الصندوق الذهبي!',
-    descEn: '+500 bonus gold coins included!',
-    priceDisplay: '$2.49',
-    priceAr: '9.99 ر.س',
-    badgeAr: '+20% إضافي',
-    badgeEn: '+20% EXTRA',
-    reward: { coins: 3500 },
-  },
-  {
-    sku: productIds.coins8000,
-    type: 'coins',
-    titleAr: 'خزنة 9,000 عملة ذهبية',
-    titleEn: '9,000 Royal Gold Vault',
-    descAr: 'خزنة الملوك + 40 جوهرة نادرة هدية!',
-    descEn: 'Royal Gold Vault + 40 Bonus Gems!',
-    priceDisplay: '$4.99',
-    priceAr: '18.99 ر.س',
-    badgeAr: 'أفضل قيمة',
-    badgeEn: 'Best Value',
-    reward: { coins: 9000, gems: 40 },
-  },
-  {
-    sku: productIds.boosterMega,
-    type: 'bundle',
-    titleAr: 'حزمة الأدوات التكتيكية ×5',
-    titleEn: '5x All Tactical Boosters',
-    descAr: '5 تدمير صف + 5 مضاعفة ×2 + 5 ليزر + 5 (+5 كرات)',
-    descEn: '5 Clear Row + 5 Double + 5 Laser + 5 Extra Balls',
-    priceDisplay: '$1.99',
-    priceAr: '7.99 ر.س',
-    badgeAr: 'خصم 50%',
-    badgeEn: '50% OFF',
-    reward: { boosters: { clearRow: 5, doubleBalls: 5, crossLaser: 5, addFive: 5 } },
-  },
-  {
-    sku: productIds.gems200,
-    type: 'gems',
-    titleAr: 'حقيبة 200 جوهرة نادرة',
-    titleEn: '200 Rare Gems Pouch',
-    descAr: 'افتح الكرات النادرة والكواكب والإنعاش الفوري',
-    descEn: 'Unlock rare planet skins & instant revives',
-    priceDisplay: '$2.99',
-    priceAr: '11.99 ر.س',
-    reward: { gems: 200 },
-  },
-];
+export const STORE_PACKS = [...STORE_DEAL_PACKS, ...STORE_GOLD_PACKS];
 
 // 5-Step Gift Parade Sequential Ladder (Orange -> Red -> Pink -> Rose -> Purple)
 export const GIFT_PARADE_STEPS = [
@@ -200,8 +515,8 @@ export const GIFT_PARADE_STEPS = [
     border: 'border-[#FFE08A]',
     titleAr: 'الهدية 1 — مجانية فورية 🎁',
     titleEn: 'Gift 1 — Instant Freebie 🎁',
-    descAr: '+200 عملة ذهبية + 1 تدمير صف',
-    descEn: '+200 Gold Coins + 1 Clear Row',
+    descAr: '+200 عملة ذهبية + 1 تكسير الصف',
+    descEn: '+200 Gold Coins + 1 Row Smash',
     btnAr: 'مجاناً',
     btnEn: 'FREE',
     reward: { coins: 200, boosters: { clearRow: 1 } },
@@ -213,8 +528,8 @@ export const GIFT_PARADE_STEPS = [
     border: 'border-[#FECDD3]',
     titleAr: 'الهدية 2 — مكافأة إعلان 🎬',
     titleEn: 'Gift 2 — Ad Reward 🎬',
-    descAr: '+350 عملة ذهبية + 10 جواهر + 1 ليزر متقاطع',
-    descEn: '+350 Gold + 10 Gems + 1 Cross Laser',
+    descAr: '+350 عملة ذهبية + 10 جواهر + 1 مدفع ليزر',
+    descEn: '+350 Gold + 10 Gems + 1 Laser Cannon',
     btnAr: 'شاهد إعلان (AD)',
     btnEn: 'Watch AD',
     reward: { coins: 350, gems: 10, boosters: { crossLaser: 1 } },
@@ -226,7 +541,7 @@ export const GIFT_PARADE_STEPS = [
     border: 'border-[#FBCFE8]',
     titleAr: 'الهدية 3 — هدية مجانية إضافية ✨',
     titleEn: 'Gift 3 — Bonus Free Gift ✨',
-    descAr: '+300 عملة ذهبية + 2 مضاعفة كرات ×2',
+    descAr: '+300 عملة ذهبية + 2 مضاعفة الكور ×2',
     descEn: '+300 Gold Coins + 2 Double Balls',
     btnAr: 'مجاناً',
     btnEn: 'FREE',
@@ -243,10 +558,10 @@ export const GIFT_PARADE_STEPS = [
     titleAr: 'الهدية 4 — عرض الموكب بسعر رمزي 💎',
     titleEn: 'Gift 4 — Special Parade Offer 💎',
     descAr: '+1,500 ذهبي + 45 جوهرة + ×3 من كل أداة',
-    descEn: '+1,500 Gold + 45 Gems + 3x All Boosters',
+    descEn: '+1,500 Gold + 45 Gems + 3x All Power-ups',
     btnAr: '3.99 ر.س',
     btnEn: '$0.99',
-    reward: { coins: 1500, gems: 45, boosters: { clearRow: 3, doubleBalls: 3, crossLaser: 3, addFive: 3 } },
+    reward: { coins: 1500, gems: 45, boosters: { clearRow: 3, doubleBalls: 3, squareBomb: 3, crossLaser: 3 } },
   },
   {
     step: 4,
@@ -257,10 +572,10 @@ export const GIFT_PARADE_STEPS = [
     titleAr: 'الجائزة الكبرى — مجانية تماماً 🏆',
     titleEn: 'GRAND PRIZE — 100% FREE 🏆',
     descAr: '+1,000 ذهبي + 50 جوهرة + ×5 من كل أداة مساعدة!',
-    descEn: '+1,000 Gold + 50 Gems + 5x All Boosters!',
+    descEn: '+1,000 Gold + 50 Gems + 5x All Power-ups!',
     btnAr: 'استلام الكنز مجاناً!',
     btnEn: 'CLAIM GRAND PRIZE!',
-    reward: { coins: 1000, gems: 50, boosters: { clearRow: 5, doubleBalls: 5, crossLaser: 5, addFive: 5 } },
+    reward: { coins: 1000, gems: 50, boosters: { clearRow: 5, doubleBalls: 5, squareBomb: 5, crossLaser: 5 } },
   },
 ];
 
@@ -270,8 +585,8 @@ export const RESCUE_STEPS = [
     step: 1,
     titleAr: 'المرحلة 1 — كسر القفل الأول',
     titleEn: 'Stage 1 — Break First Lock',
-    descAr: '+150 ذهبي + 1 تدمير صف',
-    descEn: '+150 Gold + 1 Clear Row',
+    descAr: '+150 ذهبي + 1 تكسير الصف',
+    descEn: '+150 Gold + 1 Row Smash',
     stageSeed: 901,
     reward: { coins: 150, boosters: { clearRow: 1 } },
   },
@@ -279,8 +594,8 @@ export const RESCUE_STEPS = [
     step: 2,
     titleAr: 'المرحلة 2 — اختراق الحراس',
     titleEn: 'Stage 2 — Breach the Guards',
-    descAr: '+250 ذهبي + 1 ليزر متقاطع',
-    descEn: '+250 Gold + 1 Cross Laser',
+    descAr: '+250 ذهبي + 1 مدفع ليزر',
+    descEn: '+250 Gold + 1 Laser Cannon',
     stageSeed: 902,
     reward: { coins: 250, boosters: { crossLaser: 1 } },
   },
@@ -288,10 +603,10 @@ export const RESCUE_STEPS = [
     step: 3,
     titleAr: 'المرحلة 3 — تحرير السلسلة',
     titleEn: 'Stage 3 — Snap the Chains',
-    descAr: '+400 ذهبي + 15 جوهرة',
-    descEn: '+400 Gold + 15 Gems',
+    descAr: '+400 ذهبي + 15 جوهرة + 1 قنبلة مربعة',
+    descEn: '+400 Gold + 15 Gems + 1 Square Bomb',
     stageSeed: 903,
-    reward: { coins: 400, gems: 15 },
+    reward: { coins: 400, gems: 15, boosters: { squareBomb: 1 } },
   },
   {
     step: 4,
@@ -307,19 +622,19 @@ export const RESCUE_STEPS = [
     titleAr: 'المرحلة 5 — تحرير البطل والفوز الكبير! 🏆',
     titleEn: 'Stage 5 — Free the Hero! 🏆',
     descAr: '+1,200 ذهبي + 40 جوهرة + ×2 كل أداة',
-    descEn: '+1,200 Gold + 40 Gems + 2x All Boosters',
+    descEn: '+1,200 Gold + 40 Gems + 2x All Power-ups',
     stageSeed: 905,
-    reward: { coins: 1200, gems: 40, boosters: { clearRow: 2, doubleBalls: 2, crossLaser: 2, addFive: 2 } },
+    reward: { coins: 1200, gems: 40, boosters: { clearRow: 2, doubleBalls: 2, squareBomb: 2, crossLaser: 2 } },
   },
 ];
 
 export const SPIN_REWARDS = [
   { id: 'c150', icon: '🪙', shortAr: '150', shortEn: '150', labelAr: '150 عملة ذهبية', labelEn: '150 Gold Coins', color: '#16A34A', reward: { coins: 150 } },
-  { id: 'bRow', icon: '💥', shortAr: 'صف', shortEn: 'ROW', labelAr: 'أداة تدمير صف', labelEn: 'Clear Row Booster', color: '#F97316', reward: { booster: 'clearRow', qty: 1 } },
+  { id: 'bRow', icon: '🧱', shortAr: 'صف', shortEn: 'ROW', labelAr: 'أداة تكسير الصف', labelEn: 'Row Smash', color: '#F97316', reward: { booster: 'clearRow', qty: 1 } },
   { id: 'c300', icon: '🪙', shortAr: '300', shortEn: '300', labelAr: '300 عملة ذهبية', labelEn: '300 Gold Coins', color: '#0284C7', reward: { coins: 300 } },
-  { id: 'bLas', icon: '⚡', shortAr: 'ليزر', shortEn: 'LASER', labelAr: 'أداة ليزر متقاطع', labelEn: 'Cross Laser', color: '#E11D48', reward: { booster: 'crossLaser', qty: 1 } },
-  { id: 'g25', icon: '💎', shortAr: '25', shortEn: '25', labelAr: '25 جوهرة نادرة', labelEn: '25 Rare Gems', color: '#7C3AED', reward: { gems: 25 } },
-  { id: 'b2x', icon: '🔥', shortAr: '×2', shortEn: '×2', labelAr: 'مضاعفة الكرات ×2', labelEn: '2x Balls', color: '#0D9488', reward: { booster: 'doubleBalls', qty: 1 } },
+  { id: 'bLas', icon: '🔫', shortAr: 'ليزر', shortEn: 'LASER', labelAr: 'مدفع الليزر', labelEn: 'Laser Cannon', color: '#E11D48', reward: { booster: 'crossLaser', qty: 1 } },
+  { id: 'bBomb', icon: '💥', shortAr: 'قنبلة', shortEn: 'BOMB', labelAr: 'القنبلة المربعة', labelEn: 'Square Bomb', color: '#7C3AED', reward: { booster: 'squareBomb', qty: 1 } },
+  { id: 'b2x', icon: '🔥', shortAr: '×2', shortEn: '×2', labelAr: 'مضاعفة الكور ×2', labelEn: '2x Balls', color: '#0D9488', reward: { booster: 'doubleBalls', qty: 1 } },
   { id: 'c500', icon: '🪙', shortAr: '500', shortEn: '500', labelAr: '500 عملة ذهبية!', labelEn: '500 Gold Coins!', color: '#D97706', reward: { coins: 500 } },
   { id: 'jack', icon: '👑', shortAr: '500★', shortEn: '500★', labelAr: 'الجائزة الكبرى: 500 ذهبي + 20 جوهرة!', labelEn: 'JACKPOT: 500 Gold + 20 Gems!', color: '#B91C1C', isJackpot: true, reward: { coins: 500, gems: 20 } },
 ];
@@ -327,7 +642,7 @@ export const SPIN_REWARDS = [
 export const DAILY_MISSIONS_TEMPLATE = [
   { id: 'm_bricks', titleAr: 'حطّم 60 طوبة بأي وضع', titleEn: 'Break 60 bricks in any mode', target: 60, rewardCoins: 220, rewardGems: 5 },
   { id: 'm_stages', titleAr: 'أنهِ مرحلتين بنجاح', titleEn: 'Clear 2 stages cleanly', target: 2, rewardCoins: 300, rewardGems: 8 },
-  { id: 'm_boosters', titleAr: 'استخدم أداتين مساعدتين', titleEn: 'Use 2 tactical boosters', target: 2, rewardCoins: 180, rewardGems: 6 },
+  { id: 'm_boosters', titleAr: 'استخدم أداتين مساعدتين', titleEn: 'Use 2 power-ups in gameplay', target: 2, rewardCoins: 180, rewardGems: 6 },
 ];
 
 function mulberry32(seed) {
@@ -347,14 +662,20 @@ export function getTodayDateKey() {
 }
 
 export function isEasyRestStage(stageNum) {
-  return stageNum > 1 && stageNum % 5 === 0 && stageNum % 10 !== 0;
+  // Fun relaxing breather stages right after tough spikes & bosses!
+  return (stageNum > 1 && stageNum % 5 === 0 && stageNum % 10 !== 0) || (stageNum > 10 && stageNum % 10 === 1);
+}
+
+export function isChallengeStage(stageNum) {
+  // Thrilling challenge stages before rest/boss stages where Power-ups shine!
+  return stageNum >= 4 && (stageNum % 5 === 4 || stageNum % 10 === 9);
 }
 
 /**
  * Deterministic generator supporting ALL 3,000 progressive stages:
  * - Boss Battles every 10th level (10, 20, 30... 3000)
- * - Relaxing Easy Rest Stages every 5th non-10 level (5, 15, 25...)
- * - Smooth logarithmic difficulty scaling up to Stage 3000 so late stages remain exciting & beatable
+ * - Smart Challenge Spikes (4, 9, 14, 19...) encouraging strategic Power-up combos
+ * - Fun Easy Breather Stages right after (5, 11, 15, 21...) for joyful arcade rhythm!
  */
 export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
   const seed = isDaily
@@ -368,20 +689,27 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
   const cols = 7;
   const isBoss = !isDaily && !isRescue && stageNum % 10 === 0;
   const isRest = !isDaily && !isRescue && isEasyRestStage(stageNum);
+  const isHard = !isDaily && !isRescue && isChallengeStage(stageNum);
 
-  // Smooth curve across 3,000 stages (prevents absurd numbers while steadily rewarding upgrades)
-  const tierScale = stageNum <= 100
-    ? 5 + stageNum * 2.1
-    : 215 + Math.pow(stageNum - 100, 0.72) * 4.2;
+  const tierScale =
+    stageNum <= 100 ? 5 + stageNum * 2.1 : 215 + Math.pow(stageNum - 100, 0.72) * 4.2;
+
+  const diffMult = isRest ? 0.66 : isHard ? 1.18 : 1.0;
 
   const baseHp = isDaily
     ? 22
     : isRescue
     ? Math.max(8, Math.round(10 + (stageNum % 10) * 6))
-    : Math.max(4, Math.round(tierScale * (isRest ? 0.68 : 1.0)));
+    : Math.max(4, Math.round(tierScale * diffMult));
 
   const patternIdx = isDaily ? Math.floor(rand() * 10) : (stageNum - 1) % 10;
-  const rows = isBoss ? 6 : isRest ? 4 : Math.min(8, 4 + Math.floor((stageNum % 60) / 15) + (isDaily ? 2 : 0));
+  const rows = isBoss
+    ? 6
+    : isRest
+    ? 4
+    : isHard
+    ? Math.min(8, 5 + Math.floor((stageNum % 50) / 15))
+    : Math.min(7, 4 + Math.floor((stageNum % 60) / 15) + (isDaily ? 2 : 0));
 
   const entities = [];
 
@@ -438,6 +766,7 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
       cols,
       isBoss: true,
       isRest: false,
+      isHard: false,
       stageNum,
       isDaily,
       isRescue,
@@ -498,17 +827,18 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
 
       if (!place) {
         const roll = rand();
-        if (roll < 0.1) {
+        const extraBallProb = isRest ? 0.16 : 0.1;
+        if (roll < extraBallProb) {
           entities.push({ id: `eb-${r}-${c}`, kind: 'extra_ball', col: c, row: r, colSpan: 1, rowSpan: 1, hp: 1, maxHp: 1 });
-        } else if (roll < 0.15) {
+        } else if (roll < extraBallProb + 0.06) {
           entities.push({ id: `coin-${r}-${c}`, kind: 'coin_orb', col: c, row: r, colSpan: 1, rowSpan: 1, hp: 1, maxHp: 1 });
-        } else if (roll < 0.19 && r >= 2) {
+        } else if (roll < extraBallProb + 0.11 && r >= 2) {
           entities.push({ id: `las-${r}-${c}`, kind: 'laser_orb', col: c, row: r, colSpan: 1, rowSpan: 1, hp: 1, maxHp: 1 });
         }
         continue;
       }
 
-      const armored = !isRest && (stageNum >= 4 || isDaily) && shape === 'rect' && rand() < 0.14;
+      const armored = !isRest && (stageNum >= 4 || isDaily) && shape === 'rect' && rand() < (isHard ? 0.22 : 0.13);
       const mult = armored ? 1.4 : 0.75 + rand() * 0.5;
       const hp = Math.max(2, Math.round(baseHp * mult));
       entities.push({
@@ -533,6 +863,7 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
     cols,
     isBoss: false,
     isRest,
+    isHard,
     stageNum,
     isDaily,
     isRescue,
@@ -549,7 +880,7 @@ export const TEXT = {
     stages: 'المراحل',
     daily: 'التحدي اليومي',
     endless: 'اللانهائي ∞',
-    shop: 'الكور والأدوات',
+    shop: 'الكور',
     store: 'المتجر',
     spin: 'عجلة الحظ',
     rescue: 'إنقاذ',
@@ -562,12 +893,12 @@ export const TEXT = {
     best: 'الأعلى',
     balls: 'كرات',
     recall: 'سحب الكور',
-    fast2x: 'سرعة ×2',
-    clearRow: 'تدمير الصف',
-    doubleBalls: 'مضاعفة ×2',
-    crossLaser: 'ليزر متقاطع',
-    addFive: '+5 كرات',
-    aimHint: 'اسحب للأمام أو للخلف للتصويب بدقة الدرجات وأفلت للإطلاق',
+    fast2x: 'تسريع 2×',
+    clearRow: 'تكسير الطوب',
+    doubleBalls: 'مضاعفة الكور',
+    squareBomb: 'قنبلة مربعة',
+    crossLaser: 'مدفع الليزر',
+    aimHint: 'اسحب للتصويب بخط الليزر الممتد وأفلت للإطلاق',
     settings: 'الإعدادات',
     victoryTitle: 'مرحلة مكتملة ببراعة!',
     nextStage: 'المرحلة التالية',
@@ -594,7 +925,7 @@ export const TEXT = {
     watchAdFreeBooster: 'أداة مساعدة مجانية (شاهد إعلان)',
     watchAdRevive: 'استمر مجاناً +5 كرات (شاهد إعلان)',
     watchAdSpin: 'تدوير إضافي مجاني (إعلان AD)',
-    watchAdCoins: '+300 ذهبي و +10 جواهر (إعلان AD)',
+    watchAdCoins: '+30 عملة ذهبية فورية (إعلان AD)',
     adClaimed: 'تم استلام المكافأة بنجاح!',
   },
   en: {
@@ -604,7 +935,7 @@ export const TEXT = {
     stages: 'Stages',
     daily: 'Daily Challenge',
     endless: 'Endless ∞',
-    shop: 'Balls & Gear',
+    shop: 'Balls',
     store: 'Store',
     spin: 'Lucky Wheel',
     rescue: 'Rescue',
@@ -616,13 +947,13 @@ export const TEXT = {
     score: 'Score',
     best: 'Best',
     balls: 'Balls',
-    recall: 'Recall',
-    fast2x: '2x Speed',
-    clearRow: 'Clear Row',
+    recall: 'Pull Down',
+    fast2x: 'Speed 2×',
+    clearRow: 'Row Smash',
     doubleBalls: '2x Balls',
-    crossLaser: 'Cross Laser',
-    addFive: '+5 Balls',
-    aimHint: 'Drag forward or pull back to aim (with degree gauge) & release',
+    squareBomb: 'Mega Bomb',
+    crossLaser: 'Laser Gun',
+    aimHint: 'Drag to aim with extended guide line & release to launch',
     settings: 'Settings',
     victoryTitle: 'Stage Cleared!',
     nextStage: 'Next Stage',
@@ -646,10 +977,10 @@ export const TEXT = {
     cozyDark: 'Neon Dark',
     cozyLight: 'Warm Light',
     watchAdDouble: 'Double Coins ×2 (Watch AD)',
-    watchAdFreeBooster: 'Free Booster (Watch AD)',
+    watchAdFreeBooster: 'Free Power-up (Watch AD)',
     watchAdRevive: 'Free Revive +5 Balls (Watch AD)',
     watchAdSpin: 'Free Bonus Spin (Watch AD)',
-    watchAdCoins: '+300 Gold & +10 Gems (Watch AD)',
+    watchAdCoins: '+30 Gold Coins Instant (Watch AD)',
     adClaimed: 'Reward Claimed!',
   },
 };

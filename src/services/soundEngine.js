@@ -413,6 +413,114 @@ class ZenSoundEngine {
     this.vibrate([16, 20, 18]);
   }
 
+  // 6B. Deep Cinematic Square Bomb Detonation (Sub-Bass Boom + Crackle + Sparkle)
+  playBombExplosion() {
+    const vol = this.getSfxGain(0.18);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(160, now);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 0.36);
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.exponentialRampToValueAtTime(vol * 1.25, now + 0.01);
+    subGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+    sub.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 0.4);
+
+    if (this.noiseBuffer) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1500, now);
+      filter.frequency.exponentialRampToValueAtTime(220, now + 0.32);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(vol, now);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.34);
+    }
+
+    // Joyful arcade starburst chime tail
+    [523.25, 783.99, 1046.5].forEach((f, idx) => {
+      const start = now + 0.05 + idx * 0.04;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.exponentialRampToValueAtTime(vol * 0.55, start + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.18);
+    });
+    this.vibrate([32, 22, 42]);
+  }
+
+  // 6C. Bottom Row Crush Sweep (Crisp Cascading Brick Domino Shatter)
+  playRowCrush() {
+    const vol = this.getSfxGain(0.15);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const notes = [330, 440, 587.33, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      const start = ctx.currentTime + idx * 0.036;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2200, start);
+      osc.frequency.setValueAtTime(f, start);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.18, start + 0.09);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(vol * 0.65, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.12);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.14);
+    });
+    this.vibrate([20, 14, 24]);
+  }
+
+  // 6D. Joyful Gold Coin Purchase & Store Claim Chime
+  playPurchaseSuccess() {
+    const vol = this.getSfxGain(0.13);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [987.77, 1318.51, 1567.98].forEach((f, idx) => {
+      const start = ctx.currentTime + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.exponentialRampToValueAtTime(vol * 0.9, start + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.22);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
+    });
+    this.vibrate([12, 16]);
+  }
+
   playPickup() {
     const vol = this.getSfxGain(0.095);
     if (!vol) return;

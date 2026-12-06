@@ -66,12 +66,22 @@ function loadSave() {
     const def = createDefaultSave();
     const today = getTodayDateKey();
     const missionsReset = parsed.missionsDate !== today;
+    const rawBoosters = parsed.boosters || {};
+    const migratedSquareBomb =
+      typeof rawBoosters.squareBomb === 'number'
+        ? rawBoosters.squareBomb
+        : (def.boosters.squareBomb || 2) + (rawBoosters.addFive || 0);
     return {
       ...def,
       ...parsed,
       unlockedSkins: Array.from(new Set(['neon_green', ...(parsed.unlockedSkins || [])])),
       equippedSkin: parsed.equippedSkin || 'neon_green',
-      boosters: { ...def.boosters, ...(parsed.boosters || {}) },
+      boosters: {
+        clearRow: rawBoosters.clearRow ?? def.boosters.clearRow,
+        doubleBalls: rawBoosters.doubleBalls ?? def.boosters.doubleBalls,
+        squareBomb: migratedSquareBomb,
+        crossLaser: rawBoosters.crossLaser ?? def.boosters.crossLaser,
+      },
       missionsDate: today,
       missions: missionsReset ? def.missions : parsed.missions || def.missions,
       spinsUsedToday: parsed.lastSpinDate === today ? parsed.spinsUsedToday || 0 : 0,
@@ -87,13 +97,22 @@ export function GameProvider({ children }) {
   const [save, setSave] = useState(loadSave);
   const [screen, setScreen] = useState(() => {
     const h = window.location.hash.replace('#', '').trim();
-    if (['home', 'play', 'shop', 'store'].includes(h)) return h;
+    if (['home', 'play'].includes(h)) return h;
     if (['daily', 'endless', 'boss', 'rescue_play'].includes(h)) return 'play';
     return 'home';
   });
   const [activeModal, setActiveModal] = useState(() => {
     const h = window.location.hash.replace('#', '').trim();
     if (['rescue', 'parade', 'wheel', 'starter', 'vip', 'more'].includes(h)) return h;
+    return null;
+  });
+  const [storeModalTab, setStoreModalTab] = useState(() => {
+    const h = window.location.hash.replace('#', '').trim();
+    if (h === 'store' || h === 'store_daily') return 'daily';
+    if (h === 'store_deals') return 'deals';
+    if (h === 'store_items') return 'items';
+    if (h === 'store_gold') return 'gold';
+    if (h === 'shop' || h === 'store_balls') return 'balls';
     return null;
   });
   const [playConfig, setPlayConfig] = useState(() => {
@@ -166,15 +185,30 @@ export function GameProvider({ children }) {
         setPlayConfig((p) => ({ mode: 'stage', stageNum: p.stageNum || 1, runId: p.runId + 1 }));
         setScreen('play');
       } else if (['rescue', 'parade', 'wheel', 'starter', 'vip', 'more'].includes(h)) {
+        setStoreModalTab(null);
         setScreen('home');
         setActiveModal(h);
-      } else if (['home', 'shop', 'store'].includes(h)) {
+      } else if (h === 'store' || h === 'store_daily') {
         setActiveModal(null);
-        setScreen(h);
-      } else if (h === 'stages') {
+        setStoreModalTab('daily');
+      } else if (h === 'store_deals') {
         setActiveModal(null);
+        setStoreModalTab('deals');
+      } else if (h === 'store_items') {
+        setActiveModal(null);
+        setStoreModalTab('items');
+      } else if (h === 'store_gold') {
+        setActiveModal(null);
+        setStoreModalTab('gold');
+      } else if (h === 'shop' || h === 'store_balls') {
+        setActiveModal(null);
+        setStoreModalTab('balls');
+      } else if (h === 'home' || h === 'stages') {
+        setActiveModal(null);
+        setStoreModalTab(null);
         setScreen('home');
       } else if (h === 'spin') {
+        setStoreModalTab(null);
         setScreen('home');
         setActiveModal('wheel');
       }
@@ -193,13 +227,34 @@ export function GameProvider({ children }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const navigate = useCallback((nextScreen) => {
+  const openStoreModal = useCallback((tab = 'daily') => {
     setActiveModal(null);
+    setStoreModalTab(tab);
+  }, []);
+
+  const closeStoreModal = useCallback(() => {
+    setStoreModalTab(null);
+  }, []);
+
+  const navigate = useCallback((nextScreen) => {
+    if (nextScreen === 'store') {
+      setActiveModal(null);
+      setStoreModalTab('daily');
+      return;
+    }
+    if (nextScreen === 'shop') {
+      setActiveModal(null);
+      setStoreModalTab('balls');
+      return;
+    }
+    setActiveModal(null);
+    setStoreModalTab(null);
     setScreen(nextScreen === 'stages' ? 'home' : nextScreen);
     window.location.hash = nextScreen;
   }, []);
 
   const openModal = useCallback((modalName) => {
+    setStoreModalTab(null);
     setActiveModal(modalName);
   }, []);
 
@@ -209,6 +264,7 @@ export function GameProvider({ children }) {
 
   const startGame = useCallback((mode, stageNum = 1, extra = {}) => {
     setActiveModal(null);
+    setStoreModalTab(null);
     setPlayConfig((prev) => ({ mode, stageNum, ...extra, runId: prev.runId + 1 }));
     setScreen('play');
     window.location.hash = mode === 'daily' ? 'daily' : mode === 'endless' ? 'endless' : 'play';
@@ -384,19 +440,80 @@ export function GameProvider({ children }) {
   const claimFreeStoreGift = useCallback(() => {
     const today = getTodayDateKey();
     if (save.freeStoreClaimDate === today) {
-      showToast(save.lang === 'ar' ? 'تم استلام هدية المتجر اليومية بالفعل!' : 'Daily free store gift already claimed!');
+      showToast(save.lang === 'ar' ? 'تم استلام هدية اليوم المجانية بالفعل!' : 'Daily free gift already claimed today!');
       return false;
     }
     setSave((prev) => ({
       ...prev,
-      coins: prev.coins + 200,
-      gems: prev.gems + 5,
       freeStoreClaimDate: today,
+      boosters: {
+        ...prev.boosters,
+        doubleBalls: (prev.boosters.doubleBalls || 0) + 2,
+      },
     }));
-    soundEngine.playVictory();
-    showToast(save.lang === 'ar' ? 'هدية المتجر المجانية: +200 ذهبي و +5 جواهر 🎁' : 'Free Store Gift: +200 Gold & +5 Gems 🎁');
+    soundEngine.playPurchaseSuccess();
+    showToast(save.lang === 'ar' ? 'هدية اليوم المجانية: +2 مضاعفة الكور ×2 🎁' : 'Today Free Gift: +2 Double Balls 🎁');
     return true;
   }, [save.freeStoreClaimDate, save.lang, showToast]);
+
+  const buyPowerupPackWithGold = useCallback(
+    (powerup) => {
+      if (save.coins < powerup.packPriceGold) {
+        showToast(
+          save.lang === 'ar'
+            ? `تحتاج ${powerup.packPriceGold} عملة ذهبية — يمكنك الحصول على ذهب من قسم ذهب!`
+            : `Need ${powerup.packPriceGold} Gold — visit the Gold tab!`
+        );
+        return false;
+      }
+      setSave((prev) => ({
+        ...prev,
+        coins: prev.coins - powerup.packPriceGold,
+        boosters: {
+          ...prev.boosters,
+          [powerup.key]: (prev.boosters[powerup.key] || 0) + powerup.packQty,
+        },
+      }));
+      soundEngine.playPurchaseSuccess();
+      showToast(
+        save.lang === 'ar'
+          ? `تم شراء +${powerup.packQty} (${powerup.nameAr}) بنجاح! ✨`
+          : `Purchased +${powerup.packQty} (${powerup.nameEn})! ✨`
+      );
+      return true;
+    },
+    [save.coins, save.lang, showToast]
+  );
+
+  const buySinglePowerupWithGold = useCallback(
+    (powerup) => {
+      const cost = powerup.singlePriceGold || 70;
+      if (save.coins < cost) {
+        showToast(
+          save.lang === 'ar'
+            ? `رصيد الذهب غير كافٍ (${cost} 🪙) — شاهد إعلاناً للحصول عليها مجاناً!`
+            : `Need ${cost} Gold — or watch an AD for free!`
+        );
+        return false;
+      }
+      setSave((prev) => ({
+        ...prev,
+        coins: prev.coins - cost,
+        boosters: {
+          ...prev.boosters,
+          [powerup.key]: (prev.boosters[powerup.key] || 0) + 1,
+        },
+      }));
+      soundEngine.playPurchaseSuccess();
+      showToast(
+        save.lang === 'ar'
+          ? `تم شراء وتجهيز ${powerup.shortAr} (-${cost} 🪙)`
+          : `Bought 1× ${powerup.shortEn} (-${cost} 🪙)`
+      );
+      return true;
+    },
+    [save.coins, save.lang, showToast]
+  );
 
   const claimVipDailyPack = useCallback(() => {
     const today = getTodayDateKey();
@@ -408,8 +525,8 @@ export function GameProvider({ children }) {
       boosters: {
         clearRow: (prev.boosters.clearRow || 0) + 1,
         doubleBalls: (prev.boosters.doubleBalls || 0) + 1,
+        squareBomb: (prev.boosters.squareBomb || 0) + 1,
         crossLaser: (prev.boosters.crossLaser || 0) + 1,
-        addFive: (prev.boosters.addFive || 0) + 1,
       },
     }));
     soundEngine.playVictory();
@@ -483,9 +600,15 @@ export function GameProvider({ children }) {
 
   const buyOrEquipSkin = useCallback(
     (skin) => {
-      if (save.unlockedSkins.includes(skin.id)) {
-        setSave((prev) => ({ ...prev, equippedSkin: skin.id }));
+      const stageUnlocked = Boolean(skin.unlockStage && save.maxUnlockedStage >= skin.unlockStage);
+      if (save.unlockedSkins.includes(skin.id) || stageUnlocked) {
+        setSave((prev) => ({
+          ...prev,
+          unlockedSkins: Array.from(new Set([...prev.unlockedSkins, skin.id])),
+          equippedSkin: skin.id,
+        }));
         soundEngine.playPickup();
+        showToast(save.lang === 'ar' ? `تم تفعيل ${skin.nameAr} ✓` : `Equipped ${skin.nameEn} ✓`);
         return true;
       }
       if (skin.vipOnly) {
@@ -498,12 +621,13 @@ export function GameProvider({ children }) {
           soundEngine.playVictory();
           return true;
         }
+        setStoreModalTab(null);
         setActiveModal('vip');
         return false;
       }
       if (skin.currency === 'coins') {
         if (save.coins < skin.price) {
-          showToast(save.lang === 'ar' ? 'رصيد العملات غير كافٍ' : 'Not enough Coins');
+          showToast(save.lang === 'ar' ? 'رصيد الذهب غير كافٍ — تصفّح قسم ذهب!' : 'Not enough Gold — check Gold tab!');
           return false;
         }
         setSave((prev) => ({
@@ -524,8 +648,8 @@ export function GameProvider({ children }) {
           equippedSkin: skin.id,
         }));
       }
-      soundEngine.playVictory();
-      showToast(save.lang === 'ar' ? `تم فتح وتفعيل ${skin.nameAr}!` : `Unlocked ${skin.nameEn}!`);
+      soundEngine.playPurchaseSuccess();
+      showToast(save.lang === 'ar' ? `تم شراء وتفعيل ${skin.nameAr}! 🎉` : `Unlocked ${skin.nameEn}! 🎉`);
       return true;
     },
     [save, showToast]
@@ -694,6 +818,9 @@ export function GameProvider({ children }) {
     activeModal,
     openModal,
     closeModal,
+    storeModalTab,
+    openStoreModal,
+    closeStoreModal,
     playConfig,
     startGame,
     startRescueGame,
@@ -708,6 +835,8 @@ export function GameProvider({ children }) {
     advanceGiftParadeStep,
     claimStarChest,
     claimFreeStoreGift,
+    buyPowerupPackWithGold,
+    buySinglePowerupWithGold,
     claimVipDailyPack,
     shareGame,
     recordEndlessScore,

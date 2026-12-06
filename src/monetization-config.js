@@ -8,13 +8,13 @@
 
 export const MONETIZATION_CONFIG = {
   startingEconomy: {
-    coins: 350,
+    coins: 450,
     gems: 20,
     boosters: {
       clearRow: 2,
       doubleBalls: 2,
+      squareBomb: 2,
       crossLaser: 2,
-      addFive: 2,
     },
   },
 
@@ -23,8 +23,8 @@ export const MONETIZATION_CONFIG = {
     playStoreUrl:
       'https://play.google.com/store/apps/details?id=io.github.abuelkher3344_del.zenbrickbreaker',
     paymentMethod: 'https://play.google.com/billing',
-    // Instant Simulation Mode enabled for testing all Store, Starter Pack, VIP, Parade & Pause offers;
-    // automatically uses real Google Play Digital Goods API whenever installed from Google Play with active SKUs.
+    // Instant Simulation Mode enabled for smooth testing of Store Deals, Gold Packs, VIP & Offers;
+    // automatically uses real Google Play Digital Goods API whenever installed from Google Play.
     allowInstantTestSimulation: true,
     productIds: {
       noAds: 'zbb_remove_ads',
@@ -35,6 +35,17 @@ export const MONETIZATION_CONFIG = {
       giftParadeDeal: 'zbb_parade_special',
       pauseBasicDeal: 'zbb_pause_basic',
       pauseSpecialDeal: 'zbb_pause_special',
+      // 3 Official Store Deals (الحزمة الأساسية / حزمة الخبراء / حزمة خاصة)
+      dealBasic: 'zbb_deal_basic_2500',
+      dealExpert: 'zbb_deal_expert_4500',
+      dealSpecial: 'zbb_deal_special_8000',
+      // 5 Official Gold Packs (200 / 550 / 1200 / 3900 / 7500)
+      gold200: 'zbb_gold_200',
+      gold550: 'zbb_gold_550',
+      gold1200: 'zbb_gold_1200',
+      gold3900: 'zbb_gold_3900',
+      gold7500: 'zbb_gold_7500',
+      // Legacy / extra SKUs
       coins1000: 'zbb_coins_1000',
       coins3000: 'zbb_coins_3000',
       coins8000: 'zbb_coins_8000',
@@ -54,6 +65,7 @@ export const MONETIZATION_CONFIG = {
     mandatoryWatchSeconds: 15,
     placements: {
       homeFreeReward: 'home_free_reward',
+      storeDailyAdGold: 'store_daily_ad_gold',
       storeFreeCoinsPack: 'store_free_coins_pack',
       dailySpinBonus: 'daily_spin_bonus',
       giftParadeAd: 'gift_parade_ad',

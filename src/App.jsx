@@ -14,8 +14,7 @@ import {
 import { GameProvider, useGame } from './context/GameContext';
 import HomeHub from './components/HomeHub';
 import GamePlayView from './components/GamePlayView';
-import BallShopView from './components/BallShopView';
-import StoreVipView from './components/StoreVipView';
+import StoreModal from './components/StoreModal';
 import RescueModal from './components/RescueModal';
 import GiftParadeModal from './components/GiftParadeModal';
 import LuckyWheelModal from './components/LuckyWheelModal';
@@ -39,8 +38,9 @@ function GameShell() {
     save,
     t,
     screen,
-    navigate,
     openModal,
+    openStoreModal,
+    storeModalTab,
     startGame,
     shareGame,
     setSettingsOpen,
@@ -89,7 +89,7 @@ function GameShell() {
     >
       <div className="w-full max-w-full flex-1 min-h-0 flex flex-col relative overflow-hidden">
         {/* ===================================================================
-            TOP ARCADE HEADER (Big 3D Orange Settings + Red No-Ads + Huge Coins/Gems +)
+            TOP ARCADE HEADER (Big 3D Orange Settings + Red No-Ads + Huge Gold/Gems +)
            =================================================================== */}
         {screen !== 'play' && (
           <header
@@ -132,14 +132,13 @@ function GameShell() {
               )}
             </div>
 
-            {/* Right/End Huge Coins & Gems Counters with 3D Orange (+) Buttons */}
+            {/* Right/End Huge Coins & Gems Counters with 3D Orange (+) Buttons -> Opens Store Gold Tab */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              {/* Coins Pill */}
               <div
-                onClick={() => navigate('store')}
+                onClick={() => openStoreModal('gold')}
                 role="button"
                 tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && navigate('store')}
+                onKeyDown={(e) => e.key === 'Enter' && openStoreModal('gold')}
                 className={`cursor-pointer flex items-center gap-1.5 ps-2.5 pe-1 py-1 rounded-full border-2 shadow-md ${
                   isDark
                     ? 'bg-[#1F2A44] border-[#FFE854]/60 text-[#FFE854]'
@@ -155,12 +154,11 @@ function GameShell() {
                 </span>
               </div>
 
-              {/* Gems Pill */}
               <div
-                onClick={() => navigate('store')}
+                onClick={() => openStoreModal('deals')}
                 role="button"
                 tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && navigate('store')}
+                onKeyDown={(e) => e.key === 'Enter' && openStoreModal('deals')}
                 className={`cursor-pointer flex items-center gap-1.5 ps-2.5 pe-1 py-1 rounded-full border-2 shadow-md ${
                   isDark
                     ? 'bg-[#1F2A44] border-[#38BDF8]/65 text-[#7CE8FF]'
@@ -179,11 +177,8 @@ function GameShell() {
           </header>
         )}
 
-        {/* Active Screen */}
-        {screen === 'play' && <GamePlayView />}
-        {screen === 'home' && <HomeHub />}
-        {screen === 'shop' && <BallShopView />}
-        {screen === 'store' && <StoreVipView />}
+        {/* Active Base Screen */}
+        {screen === 'play' ? <GamePlayView /> : <HomeHub />}
 
         {/* ===================================================================
             FIXED FULL-WIDTH BOTTOM 3D SQUARE DOCK (6 Glossy Colorful Buttons!)
@@ -198,7 +193,7 @@ function GameShell() {
             }`}
           >
             <div className="w-full grid grid-cols-6 gap-1.5 sm:gap-2.5 md:gap-3">
-              {/* 1. Rescue Mode (Blue + Caged Hero Icon + Live Countdown) */}
+              {/* 1. Rescue Mode */}
               <button
                 id="dock-rescue-btn"
                 onClick={() => openModal('rescue')}
@@ -213,7 +208,7 @@ function GameShell() {
                 </span>
               </button>
 
-              {/* 2. Endless Mode ∞ (Pink / Red) */}
+              {/* 2. Endless Mode ∞ */}
               <button
                 id="dock-endless-btn"
                 onClick={() => startGame('endless', 1)}
@@ -225,12 +220,12 @@ function GameShell() {
                 </span>
               </button>
 
-              {/* 3. Store (Orange + Bright Red "مجاناً" Badge) */}
+              {/* 3. Full-Screen 5-Tab Store (with bright red "مجاناً" badge) */}
               <button
                 id="dock-store-btn"
-                onClick={() => navigate(screen === 'store' ? 'home' : 'store')}
+                onClick={() => openStoreModal('daily')}
                 className={`relative py-1.5 sm:py-2 px-1 rounded-2xl btn-3d btn-3d-orange flex flex-col items-center justify-center gap-0.5 ${
-                  screen === 'store' ? 'ring-2 ring-[#FFE854]' : ''
+                  storeModalTab && storeModalTab !== 'balls' ? 'ring-2 ring-[#FFE854]' : ''
                 }`}
               >
                 {freeStoreReady && (
@@ -244,12 +239,12 @@ function GameShell() {
                 </span>
               </button>
 
-              {/* 4. Ball & Gear Shop (Gold/Orange) */}
+              {/* 4. Ball & Gear Shop -> Opens Store directly on "كرة" Tab */}
               <button
                 id="dock-shop-btn"
-                onClick={() => navigate(screen === 'shop' ? 'home' : 'shop')}
+                onClick={() => openStoreModal('balls')}
                 className={`relative py-1.5 sm:py-2 px-1 rounded-2xl btn-3d btn-3d-gold flex flex-col items-center justify-center gap-0.5 ${
-                  screen === 'shop' ? 'ring-2 ring-white' : ''
+                  storeModalTab === 'balls' ? 'ring-2 ring-white' : ''
                 }`}
               >
                 <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 mt-0.5 text-[#7C2D12]" strokeWidth={2.5} />
@@ -258,7 +253,7 @@ function GameShell() {
                 </span>
               </button>
 
-              {/* 5. Share Game (Neon Green) */}
+              {/* 5. Share Game */}
               <button
                 id="dock-share-btn"
                 onClick={shareGame}
@@ -270,7 +265,7 @@ function GameShell() {
                 </span>
               </button>
 
-              {/* 6. More Modes (Purple) */}
+              {/* 6. More Modes */}
               <button
                 id="dock-more-btn"
                 onClick={() => openModal('more')}
@@ -290,7 +285,10 @@ function GameShell() {
           </nav>
         )}
 
-        {/* All Full-Screen Glossy Arcade Modals */}
+        {/* Full-Screen 5-Tab Glossy Arcade Store Modal */}
+        <StoreModal />
+
+        {/* All Glossy Arcade Side Modals */}
         <RescueModal />
         <GiftParadeModal />
         <LuckyWheelModal />

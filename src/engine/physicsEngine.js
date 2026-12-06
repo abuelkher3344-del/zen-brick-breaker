@@ -64,7 +64,77 @@ export function drawStyledBall(ctx, x, y, r, skin) {
   ctx.lineWidth = isNeonGreen ? 1.25 : 0.9;
   ctx.stroke();
 
-  if (skin.style === 'wood') {
+  if (skin.style === 'basketball') {
+    // Classic orange basketball curved dark seams
+    ctx.strokeStyle = 'rgba(45, 16, 4, 0.85)';
+    ctx.lineWidth = Math.max(1.2, r * 0.14);
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.92, y);
+    ctx.lineTo(x + r * 0.92, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.92);
+    ctx.lineTo(x, y + r * 0.92);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - r * 0.78, y, r * 0.62, -0.95, 0.95);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + r * 0.78, y, r * 0.62, Math.PI - 0.95, Math.PI + 0.95);
+    ctx.stroke();
+  } else if (skin.style === 'fireball') {
+    // Blazing molten orange/gold flame ring
+    ctx.strokeStyle = 'rgba(255, 240, 120, 0.95)';
+    ctx.lineWidth = Math.max(1.4, r * 0.18);
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 220, 0.95)';
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (skin.style === 'starball') {
+    // Crisp 5-point golden star centered inside the ball
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#92400E';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * Math.PI) / 5 - Math.PI / 2;
+      const rad = i % 2 === 0 ? r * 0.7 : r * 0.32;
+      const sx = x + Math.cos(ang) * rad;
+      const sy = y + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (skin.style === 'neon_pro') {
+    // Dual electric cyan + hot pink hyper-neon rings
+    ctx.strokeStyle = '#38F9FF';
+    ctx.lineWidth = Math.max(1.5, r * 0.16);
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.78, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (skin.style === 'plasma_bolt') {
+    // Bright electric lightning bolt inside orb
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(x + r * 0.1, y - r * 0.65);
+    ctx.lineTo(x - r * 0.35, y + r * 0.06);
+    ctx.lineTo(x + r * 0.02, y + r * 0.06);
+    ctx.lineTo(x - r * 0.12, y + r * 0.65);
+    ctx.lineTo(x + r * 0.36, y - r * 0.08);
+    ctx.lineTo(x - r * 0.02, y - r * 0.08);
+    ctx.closePath();
+    ctx.fill();
+  } else if (skin.style === 'wood') {
     ctx.strokeStyle = 'rgba(110, 68, 36, 0.45)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -144,6 +214,7 @@ export class ZenPhysicsEngine {
     this.particles = [];
     this.beams = [];
     this.shockwaves = [];
+    this.blastZones = [];
     this.popups = [];
     this.calloutBanner = null; // Center-screen hype combo banner (!رائع / !مذهل / COMBO x15)
     this.turnBricksBroken = 0;
@@ -309,6 +380,7 @@ export class ZenPhysicsEngine {
     this.particles = [];
     this.beams = [];
     this.shockwaves = [];
+    this.blastZones = [];
     this.popups = [];
     this.shakeTime = 0;
     this.shakeMag = 0;
@@ -574,7 +646,7 @@ export class ZenPhysicsEngine {
       this.spawnShockwave(this.width / 2, yBeam, '#FFAC63', this.width * 0.6, 6);
       this.triggerShake(9, 0.28);
       this.triggerFlash('#FFAC63', 0.22);
-      soundEngine.playLaserBlast();
+      soundEngine.playRowCrush();
       this.checkVictory();
       this.emitHud();
     }
@@ -582,13 +654,102 @@ export class ZenPhysicsEngine {
   }
 
   activateDoubleBalls() {
+    if (this.phase === 'firing') {
+      // Mid-volley boost: immediately unleash an extra burst of balls!
+      const extra = Math.max(5, Math.ceil(this.totalBalls * 0.75));
+      this.ballsToSpawn += extra;
+      soundEngine.playBooster();
+      this.spawnShockwave(this.launchX, this.floorY, '#39FF88', 110, 5);
+      this.spawnParticles(this.launchX, this.floorY, '#39FF88', 16);
+      this.triggerFlash('#39FF88', 0.16);
+      this.popups.push({ x: this.launchX, y: this.floorY - 34, text: `+${extra} BALLS!`, color: '#39FF88', alpha: 1 });
+      this.emitHud();
+      return true;
+    }
     if (this.doubleActive) return false;
     this.doubleActive = true;
     soundEngine.playBooster();
-    this.spawnShockwave(this.launchX, this.floorY, '#43E6BA', 95, 5);
-    this.spawnParticles(this.launchX, this.floorY, '#43E6BA', 14);
-    this.triggerFlash('#43E6BA', 0.15);
-    this.popups.push({ x: this.launchX, y: this.floorY - 30, text: '×2 BALLS!', color: '#43E6BA', alpha: 1 });
+    this.spawnShockwave(this.launchX, this.floorY, '#39FF88', 105, 5);
+    this.spawnParticles(this.launchX, this.floorY, '#39FF88', 16);
+    this.triggerFlash('#39FF88', 0.16);
+    this.popups.push({ x: this.launchX, y: this.floorY - 32, text: '×2 BALLS!', color: '#39FF88', alpha: 1 });
+    this.emitHud();
+    return true;
+  }
+
+  // Power-Up #3: Square Mega Bomb (Wide 3x3..5x5 Area Blast + Luminous Box + Screen Shake)
+  detonateSquareBomb() {
+    const breakables = this.entities.filter((e) => this.isBreakable(e));
+    if (breakables.length === 0) return false;
+
+    // Pick center of densest / lowest threat cluster
+    let bestTarget = breakables[0];
+    let bestScore = -1;
+    for (const cand of breakables) {
+      let score = cand.row * 18 + cand.hp * 0.4;
+      for (const other of breakables) {
+        if (Math.abs(other.col - cand.col) <= 2 && Math.abs(other.row - cand.row) <= 2) {
+          score += 22;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestTarget = cand;
+      }
+    }
+
+    const tr = this.getEntityRect(bestTarget);
+    const cx = tr.x + tr.w / 2;
+    const cy = tr.y + tr.h / 2;
+    const blastW = this.cellW * 4.4;
+    const blastH = this.cellH * 4.2;
+    const bx = Math.max(this.padX, cx - blastW / 2);
+    const by = Math.max(this.topOffset, cy - blastH / 2);
+    const dmg = Math.max(18, Math.round(this.ballDamage * this.totalBalls * 0.9));
+
+    this.blastZones.push({
+      x: bx,
+      y: by,
+      w: Math.min(this.width - this.padX - bx, blastW),
+      h: Math.min(this.floorY - by - 6, blastH),
+      alpha: 1,
+    });
+    this.spawnShockwave(cx, cy, '#FF4E88', 165, 8);
+    this.spawnShockwave(cx, cy, '#FFE854', 110, 5);
+    this.triggerShake(13, 0.38);
+    this.triggerFlash('#FF4E88', 0.28);
+
+    const survivors = [];
+    let brokenCount = 0;
+    for (const ent of this.entities) {
+      if (!this.isBreakable(ent)) {
+        survivors.push(ent);
+        continue;
+      }
+      const r = this.getEntityRect(ent);
+      const ex = r.x + r.w / 2;
+      const ey = r.y + r.h / 2;
+      const inSquare = Math.abs(ex - cx) <= blastW * 0.54 && Math.abs(ey - cy) <= blastH * 0.54;
+      if (inSquare) {
+        const applied = ent.kind === 'boss' ? Math.ceil(ent.hp * 0.42) : Math.max(dmg, Math.ceil(ent.hp * 0.65));
+        ent.hp -= applied;
+        ent.hitFlash = 1;
+        ent.hitPunch = 1;
+        this.score += Math.min(applied, 35);
+        this.spawnParticles(ex, ey, '#FF922B', 9);
+        if (ent.hp <= 0) {
+          brokenCount += 1;
+          this.spawnParticles(ex, ey, getBrickPalette(ent.maxHp, ent.kind === 'boss').top, ent.kind === 'boss' ? 36 : 15);
+          continue;
+        }
+      }
+      survivors.push(ent);
+    }
+    this.entities = survivors;
+    if (brokenCount > 0) this.config.onBrickDestroyed?.(brokenCount);
+    this.popups.push({ x: cx, y: Math.max(this.topOffset + 24, cy - 12), text: 'BOOM! 💥', color: '#FFE854', alpha: 1 });
+    soundEngine.playBombExplosion();
+    this.checkVictory();
     this.emitHud();
     return true;
   }
@@ -730,6 +891,10 @@ export class ZenPhysicsEngine {
       sw.r += (sw.maxRadius - sw.r) * Math.min(1, dt * 8.5) + 45 * dt;
       sw.alpha -= dt * 2.2;
       return sw.alpha > 0 && sw.r < sw.maxRadius;
+    });
+    this.blastZones = this.blastZones.filter((bz) => {
+      bz.alpha -= dt * 2.1;
+      return bz.alpha > 0;
     });
     this.popups = this.popups.filter((p) => {
       p.y -= 38 * dt;
@@ -1144,10 +1309,10 @@ export class ZenPhysicsEngine {
     const minY = this.topOffset + this.ballRadius;
 
     let bounces = 0;
-    const maxBounces = 2; // Full 1st & 2nd wall/brick bounce prediction!
+    const maxBounces = 2; // Extended 2-bounce precision aiming guide!
     let postSecondBounceDist = 0;
-    const step = 3.2;
-    const maxSteps = 560;
+    const step = 3.0;
+    const maxSteps = 780;
 
     for (let i = 0; i < maxSteps; i++) {
       x += vx * step;
@@ -1155,7 +1320,7 @@ export class ZenPhysicsEngine {
 
       if (bounces >= maxBounces) {
         postSecondBounceDist += step;
-        if (postSecondBounceDist > 165 || y >= this.floorY - 6) break;
+        if (postSecondBounceDist > 310 || y >= this.floorY - 6) break;
       }
 
       // Wall reflections
@@ -1300,6 +1465,19 @@ export class ZenPhysicsEngine {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(beam.x - 2, this.topOffset, 4, this.floorY - this.topOffset);
       }
+      ctx.restore();
+    }
+
+    // Expanding Square Bomb Blast Zones
+    for (const bz of this.blastZones) {
+      ctx.save();
+      const a = Math.max(0, bz.alpha);
+      drawRoundedRect(ctx, bz.x, bz.y, bz.w, bz.h, 18);
+      ctx.fillStyle = `rgba(255, 78, 136, ${a * 0.28})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 232, 84, ${a * 0.95})`;
+      ctx.lineWidth = 4;
+      ctx.stroke();
       ctx.restore();
     }
 
