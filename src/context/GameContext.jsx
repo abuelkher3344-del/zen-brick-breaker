@@ -170,18 +170,22 @@ export function GameProvider({ children }) {
       const h = window.location.hash.replace('#', '').trim();
       if (h === 'daily') {
         setActiveModal(null);
+        setStoreModalTab(null);
         setPlayConfig((p) => ({ mode: 'daily', stageNum: 1, runId: p.runId + 1 }));
         setScreen('play');
       } else if (h === 'endless') {
         setActiveModal(null);
+        setStoreModalTab(null);
         setPlayConfig((p) => ({ mode: 'endless', stageNum: 1, runId: p.runId + 1 }));
         setScreen('play');
       } else if (h === 'boss') {
         setActiveModal(null);
+        setStoreModalTab(null);
         setPlayConfig((p) => ({ mode: 'stage', stageNum: 10, runId: p.runId + 1 }));
         setScreen('play');
       } else if (h === 'play') {
         setActiveModal(null);
+        setStoreModalTab(null);
         setPlayConfig((p) => ({ mode: 'stage', stageNum: p.stageNum || 1, runId: p.runId + 1 }));
         setScreen('play');
       } else if (['rescue', 'parade', 'wheel', 'starter', 'vip', 'more'].includes(h)) {
