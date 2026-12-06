@@ -35,6 +35,7 @@ import {
   SolidDownRecallIcon,
   SolidLightningIcon,
   SolidPauseIcon,
+  SolidHammerIcon,
 } from './SolidUiIcons';
 
 export default function GamePlayView() {
@@ -269,6 +270,16 @@ export default function GamePlayView() {
     }
   };
 
+  const handleQuickAssist = () => {
+    const engine = engineRef.current;
+    if (!engine || paused) return;
+    if ((save.coins || 0) < 200) {
+      showToast(isAr ? 'تحتاج 200 ذهب للمساعدة السريعة' : 'Need 200 gold for Quick Assist');
+      return;
+    }
+    if (engine.detonateSquareBomb()) addCurrency(-200, 0);
+  };
+
   const handleReviveWithGems = () => {
     if (!spendGemsForRevive()) {
       showToast(isAr ? 'تحتاج 15 جوهرة — أو اضغط شاهد إعلان للاستمرار مجاناً!' : 'Need 15 Gems — or Watch Ad for Free Revive!');
@@ -350,19 +361,40 @@ export default function GamePlayView() {
         key={pu.key}
         id={`powerup-btn-${pu.key}`}
         onClick={() => handlePowerupTap(pu)}
-        className={`relative w-[54px] h-[54px] btn-golden-square flex flex-col items-center justify-center gap-0.5 shrink-0 ${
+        className={`relative w-[60px] h-[60px] btn-golden-square flex flex-col items-center justify-center gap-0.5 shrink-0 ${
           isActiveDouble ? 'ring-2 ring-[#FFFFFF]' : ''
         }`}
         title={isAr ? pu.nameAr : pu.nameEn}
         aria-label={isAr ? pu.nameAr : pu.nameEn}
       >
-        <PowerupIcon type={pu.key} className="w-[26px] h-[26px]" color="#A83800" />
-        <span className="text-[12px] font-black font-mono leading-none text-[#A83800]">
+        <PowerupIcon type={pu.key} className="w-[28px] h-[28px]" color="#9A3400" />
+        <span className="text-[14px] font-black font-mono leading-none text-[#9A3400]">
           {qty > 0 ? qty : '+'}
         </span>
       </button>
     );
   };
+
+  const inFlight = hud.phase === 'firing' || hud.phase === 'recalling';
+  const turboLevel = hud.speedLevel || 1;
+  const turboBtn = (
+    <button
+      id="hud-fast2x-btn"
+      onClick={() => engineRef.current?.toggleFastForward()}
+      className={`relative w-[66px] h-[66px] btn-turbo-bolt flex flex-col items-center justify-center shrink-0 ${
+        turboLevel > 1 ? 'btn-turbo-bolt-active' : ''
+      }`}
+      aria-label={t.fast2x}
+      title={t.fast2x}
+    >
+      <SolidLightningIcon className="w-8 h-8" color={turboLevel > 1 ? '#FFE033' : '#FFFFFF'} />
+      {turboLevel > 1 && (
+        <span className="absolute -top-2 px-1.5 py-0.5 rounded-full bg-[#FFE033] text-[#26140C] text-[10px] font-black leading-none">
+          {turboLevel}×
+        </span>
+      )}
+    </button>
+  );
 
   return (
     <div className="flex flex-col h-full w-full relative">
@@ -372,17 +404,17 @@ export default function GamePlayView() {
          ===================================================================== */}
       <div
         dir="ltr"
-        className="w-full h-[48px] px-2.5 sm:px-4 brick-bar-strip border-b-2 border-[#FF8800]/55 shrink-0 flex items-center justify-between gap-2.5"
+        className="w-full h-[52px] px-2.5 sm:px-4 brick-bar-strip border-b-2 border-[#FF8800]/55 shrink-0 flex items-center justify-between gap-2.5"
       >
         {/* Left: Glossy Golden-Orange Ball Shop Button */}
         <button
           id="hud-ball-shop-btn"
           onClick={() => openStoreModal('balls')}
-          className="w-[38px] h-[38px] btn-golden-square !rounded-[12px] flex items-center justify-center shrink-0"
+          className="w-[40px] h-[40px] btn-golden-square !rounded-[12px] flex items-center justify-center shrink-0"
           aria-label={isAr ? 'متجر الكور' : 'Ball Shop'}
           title={isAr ? 'متجر الكور' : 'Ball Shop'}
         >
-          <SolidBallShopIcon className="w-6 h-6" color="#A83800" />
+          <SolidBallShopIcon className="w-6 h-6" color="#9A3400" />
         </button>
 
         {/* Center: Stage Number, Score & 3-Star Progress Bar */}
@@ -432,7 +464,7 @@ export default function GamePlayView() {
         <button
           id="pause-game-btn"
           onClick={() => setPaused(true)}
-          className="w-[38px] h-[38px] btn-pause-pink flex items-center justify-center shrink-0"
+          className="w-[40px] h-[40px] btn-pause-pink flex items-center justify-center shrink-0"
           aria-label="Pause"
           title={isAr ? 'إيقاف مؤقت' : 'Pause'}
         >
@@ -466,19 +498,6 @@ export default function GamePlayView() {
           </div>
         )}
 
-        {/* Crisp Golden-Yellow Pull-Down Recall Button (▼ مجاناً) while balls are flying */}
-        {hud.phase === 'firing' && !paused && !quickRefillPu && (
-          <div className="absolute bottom-2 inset-x-0 flex items-center justify-center z-20 pointer-events-none">
-            <button
-              id="recall-balls-btn"
-              onClick={() => engineRef.current?.recallBalls()}
-              className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 btn-golden-square !rounded-full font-black text-xs text-[#A83800]"
-            >
-              <SolidDownRecallIcon className="w-3.5 h-3.5" color="#A83800" />
-              <span>{isAr ? 'مجاناً — إنزال الكور' : 'FREE PULL DOWN'}</span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* =====================================================================
@@ -488,38 +507,39 @@ export default function GamePlayView() {
       <div
         id="gameplay-powerups-bar"
         dir="ltr"
-        className="w-full h-[68px] px-2 sm:px-4 brick-bar-strip border-t-2 border-[#FF8800]/65 shrink-0 flex items-center justify-center"
+        className="w-full h-[86px] px-2 sm:px-4 brick-bar-strip brick-stone-ledge shrink-0 flex items-center justify-center"
       >
-        <div className="w-full max-w-md flex items-center justify-between gap-2">
-          {/* Left 2 Crisp Golden-Orange 54x54 Buttons */}
-          {renderGoldenPowerupBtn(puClearRow)}
-          {renderGoldenPowerupBtn(puDoubleBalls)}
-
-          {/* Exact Center: Dark #26140C Turbo Lightning Button with Glowing #FF5500 Border */}
-          <button
-            id="hud-fast2x-btn"
-            onClick={() => engineRef.current?.toggleFastForward()}
-            className={`relative w-[54px] h-[54px] btn-turbo-bolt flex flex-col items-center justify-center shrink-0 ${
-              hud.fastForward ? 'btn-turbo-bolt-active' : ''
-            }`}
-            aria-label={t.fast2x}
-            title={t.fast2x}
-          >
-            <SolidLightningIcon
-              className="w-7 h-7"
-              color={hud.fastForward ? '#FFE033' : '#FFFFFF'}
-            />
-            {hud.fastForward && (
-              <span className="absolute -top-2 px-1.5 py-0.5 rounded-full bg-[#FFE033] text-[#26140C] text-[9px] font-black leading-none">
-                2×
-              </span>
-            )}
-          </button>
-
-          {/* Right 2 Crisp Golden-Orange 54x54 Buttons */}
-          {renderGoldenPowerupBtn(puSquareBomb)}
-          {renderGoldenPowerupBtn(puCrossLaser)}
-        </div>
+        {inFlight ? (
+          <div className="w-full max-w-md flex items-center justify-between gap-2">
+            <button
+              id="quick-assist-btn"
+              onClick={handleQuickAssist}
+              className="w-[96px] h-[60px] btn-golden-square flex flex-col items-center justify-center shrink-0"
+              aria-label="Quick Assist"
+            >
+              <span className="text-[20px] font-black font-mono leading-none text-[#9A3400]">200</span>
+              <span className="text-[12px] leading-none mt-0.5">🪙</span>
+            </button>
+            {turboBtn}
+            <button
+              id="recall-balls-btn"
+              onClick={() => engineRef.current?.recallBalls()}
+              className="w-[96px] h-[60px] btn-golden-square flex flex-col items-center justify-center shrink-0"
+              aria-label="Recall"
+            >
+              <SolidDownRecallIcon className="w-6 h-6" color="#9A3400" />
+              <span className="text-[11px] font-black leading-none text-[#9A3400] mt-0.5">{isAr ? 'مجاناً' : 'FREE'}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="w-full max-w-md flex items-center justify-between gap-2">
+            {renderGoldenPowerupBtn(puClearRow)}
+            {renderGoldenPowerupBtn(puDoubleBalls)}
+            {turboBtn}
+            {renderGoldenPowerupBtn(puSquareBomb)}
+            {renderGoldenPowerupBtn(puCrossLaser)}
+          </div>
+        )}
       </div>
 
       {/* =====================================================================
@@ -853,27 +873,23 @@ export default function GamePlayView() {
           GAME OVER MODAL
          ===================================================================== */}
       {gameOverInfo && (
-        <div className="absolute inset-0 z-40 bg-[#0A0D18]/88 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm md:max-w-md rounded-[30px] arcade-panel border-[#FF5C77] p-6 text-white text-center space-y-4  animate-gentle-pop">
-            <Sparkles className="w-12 h-12 text-[#FF66B2] mx-auto" />
-            <div>
-              <h3 className="text-2xl font-black text-[#FF66B2]">{t.gameOverTitle}</h3>
-              <p className="text-sm font-bold text-slate-300 mt-1">
-                {t.score}: <span className="font-mono font-black text-[#4DFF91]">{gameOverInfo.score}</span>
-              </p>
-            </div>
+        <div className="absolute inset-0 z-40 bg-[#0A0D18]/90 flex items-center justify-center p-4">
+          <div
+            id="last-chance-modal"
+            className="w-full max-w-sm rounded-[28px] brick-bar-strip border-[3px] border-[#FF8800] p-5 text-white text-center space-y-3.5 animate-gentle-pop"
+          >
+            <SolidHammerIcon className="w-20 h-20 mx-auto" />
+            <h3 className="text-2xl font-black text-[#FFE033]">{isAr ? 'آخر فرصة' : 'LAST CHANCE'}</h3>
+            <p className="text-base font-extrabold text-white leading-snug">
+              {isAr ? 'قم بإزالة العوائق الـ 3 السفلية' : 'Remove the bottom 3 rows of obstacles'}
+            </p>
             <button
+              id="last-chance-ad-btn"
               onClick={handleReviveWithAd}
-              className="w-full py-3.5 rounded-2xl btn-3d btn-3d-gold font-black text-sm flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-2xl btn-3d btn-3d-blue font-black text-lg flex items-center justify-center gap-2"
             >
-              <PlayCircle className="w-5 h-5" />
-              <span>{t.watchAdRevive}</span>
-            </button>
-            <button
-              onClick={handleReviveWithGems}
-              className="w-full py-3 rounded-2xl btn-3d btn-3d-purple font-black text-sm"
-            >
-              💎 {t.continueRevive}
+              <span className="px-2 py-0.5 rounded-md bg-white text-[#1D4ED8] text-sm font-black leading-none">AD</span>
+              <span>{isAr ? 'إزالة الآن' : 'Clear Now'}</span>
             </button>
             <div className="grid grid-cols-2 gap-2.5">
               <button

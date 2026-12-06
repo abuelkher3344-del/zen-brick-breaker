@@ -75,6 +75,16 @@ function GameShell() {
     return () => window.removeEventListener('pointerdown', unlock);
   }, []);
 
+  // Soft bubble-pop tick on EVERY button tap across the whole app
+  useEffect(() => {
+    const onClick = (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (el && !el.disabled) soundEngine.playUiClick();
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
   const freeStoreReady = save.freeStoreClaimDate !== today;
   const hasMoreBadge =
     save.lastLoginDate !== today ||

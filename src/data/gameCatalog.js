@@ -672,10 +672,10 @@ export function isChallengeStage(stageNum) {
 }
 
 /**
- * Deterministic 9-column generator supporting ALL 3,000 progressive stages:
- * - 9 columns (0..8) with hollow neon bricks, right triangles, open/close gated bricks (stage >= 5)
- * - Generous pink +1 and +2 extra-ball orbs (3–5+ extra balls per shot)
- * - Scaling ball counts up to 150, 200, and 500 balls in advanced stages!
+ * Deterministic 11-column generator supporting ALL 3,000 progressive stages:
+ * - 11 exact columns (0..10) with hollow neon squares, 4-way right triangles, diamonds, & open/close gate bricks
+ * - Generous pink +1 and +2 extra-ball circles (3–5+ extra balls per shot, scaling up to 150-500 balls)
+ * - Blue Laser circles (X / + beams) & Blue Scatter circles
  * - Boss Battles every 10th level (10, 20, 30... 3000)
  */
 export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
@@ -687,35 +687,36 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
     ? stageNum * 99991 + 4242
     : stageNum * 2654435761;
   const rand = mulberry32(seed);
-  const cols = 9;
+  const cols = 11;
+  const centerCol = 5;
   const isBoss = !isDaily && !isRescue && stageNum % 10 === 0;
   const isRest = !isDaily && !isRescue && isEasyRestStage(stageNum);
   const isHard = !isDaily && !isRescue && isChallengeStage(stageNum);
 
-  // Generous progressive ball scaling: 15 -> 50 -> 150 -> 250 -> 500 balls!
+  // Generous progressive ball scaling: 16 -> 60 -> 150 -> 260 -> 500 balls!
   const recommendedBalls = isDaily
-    ? 48
+    ? 52
     : isRescue
-    ? Math.min(180, 24 + (stageNum % 10) * 18)
+    ? Math.min(200, 26 + (stageNum % 10) * 20)
     : stageNum <= 20
-    ? 14 + stageNum * 2
+    ? 15 + stageNum * 2
     : stageNum <= 100
-    ? Math.round(54 + (stageNum - 20) * 1.45)
+    ? Math.round(55 + (stageNum - 20) * 1.55)
     : stageNum <= 500
-    ? Math.round(170 + (stageNum - 100) * 0.45)
-    : Math.min(500, Math.round(350 + (stageNum - 500) * 0.08));
+    ? Math.round(179 + (stageNum - 100) * 0.48)
+    : Math.min(500, Math.round(370 + (stageNum - 500) * 0.08));
 
   const tierScale =
     stageNum <= 25
-      ? 6 + stageNum * 3.4
+      ? 6 + stageNum * 3.2
       : stageNum <= 120
-      ? 92 + (stageNum - 25) * 4.5
-      : 520 + Math.pow(stageNum - 120, 0.78) * 9.5;
+      ? 86 + (stageNum - 25) * 4.4
+      : 505 + Math.pow(stageNum - 120, 0.78) * 9.5;
 
   const diffMult = isRest ? 0.65 : isHard ? 1.18 : 1.0;
 
   const baseHp = isDaily
-    ? 42
+    ? 44
     : isRescue
     ? Math.max(14, Math.round(18 + (stageNum % 10) * 14))
     : Math.max(5, Math.round(tierScale * diffMult));
@@ -730,14 +731,14 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
     : Math.min(7, 4 + Math.floor((stageNum % 60) / 14) + (isDaily ? 2 : 0));
 
   const entities = [];
-  const allowGates = isDaily || isRescue || stageNum >= 5;
+  const allowGates = isDaily || isRescue || stageNum >= 4;
 
   if (isBoss) {
     const bossHp = Math.round(baseHp * 7.8);
     entities.push({
       id: `boss-${stageNum}`,
       kind: 'boss',
-      col: 3,
+      col: 4,
       row: 1,
       colSpan: 3,
       rowSpan: 2,
@@ -745,20 +746,22 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
       maxHp: bossHp,
       armored: true,
     });
-    const guardCols = [0, 1, 2, 6, 7, 8];
+    const guardCols = [0, 1, 2, 3, 7, 8, 9, 10];
     for (const c of guardCols) {
       const hp = Math.max(6, Math.round(baseHp * (0.85 + rand() * 0.45)));
-      const gated = allowGates && (c === 1 || c === 7);
+      const gated = allowGates && (c === 1 || c === 9);
+      const kind =
+        c === 3 ? 'tri_bl' : c === 7 ? 'tri_br' : c === 2 || c === 8 ? 'diamond' : 'rect';
       entities.push({
         id: `b-1-${c}`,
-        kind: c === 2 ? 'tri_bl' : c === 6 ? 'tri_br' : 'rect',
+        kind,
         col: c,
         row: 1,
         colSpan: 1,
         rowSpan: 1,
         hp,
         maxHp: hp,
-        armored: c === 0 || c === 8,
+        armored: c === 0 || c === 10,
         gated,
         gateClosed: c === 1,
       });
@@ -775,11 +778,11 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
       });
     }
     for (let c = 0; c < cols; c++) {
-      if (c === 1 || c === 4 || c === 7) {
+      if (c === 1 || c === 5 || c === 9) {
         entities.push({
           id: `orb-eb-${c}`,
           kind: 'extra_ball',
-          bonus: c === 4 ? 2 : 1,
+          bonus: c === 5 ? 2 : 1,
           col: c,
           row: 4,
           colSpan: 1,
@@ -787,10 +790,22 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
           hp: 1,
           maxHp: 1,
         });
-      } else if (c === 2 || c === 6) {
+      } else if (c === 3 || c === 7) {
         entities.push({
           id: `orb-las-${c}`,
           kind: 'laser_orb',
+          laserStyle: c === 3 ? 'x' : 'hv',
+          col: c,
+          row: 4,
+          colSpan: 1,
+          rowSpan: 1,
+          hp: 1,
+          maxHp: 1,
+        });
+      } else if (c === 2 || c === 8) {
+        entities.push({
+          id: `orb-sc-${c}`,
+          kind: 'scatter_orb',
           col: c,
           row: 4,
           colSpan: 1,
@@ -831,50 +846,62 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
     for (let c = 0; c < cols; c++) {
       let place = false;
       let shape = 'rect';
-      const distCenter = Math.abs(c - 4);
+      const distCenter = Math.abs(c - centerCol);
 
       switch (patternIdx) {
         case 0:
           place = distCenter <= r && r <= 5;
-          if (place && distCenter === r && r > 1) shape = c < 4 ? 'tri_tl' : 'tri_tr';
+          if (place && distCenter === r && r > 1) shape = c < centerCol ? 'tri_tl' : 'tri_tr';
+          else if (place && r === 3 && distCenter === 1) shape = 'diamond';
           break;
         case 1:
-          place = distCenter + Math.abs(r - 3) <= 4;
-          if (place && distCenter + Math.abs(r - 3) === 4 && c !== 4)
-            shape = r < 3 ? (c < 4 ? 'tri_tl' : 'tri_tr') : c < 4 ? 'tri_bl' : 'tri_br';
+          place = distCenter + Math.abs(r - 3) <= 5;
+          if (place && distCenter + Math.abs(r - 3) === 5 && c !== centerCol)
+            shape = r < 3 ? (c < centerCol ? 'tri_tl' : 'tri_tr') : c < centerCol ? 'tri_bl' : 'tri_br';
+          else if (place && distCenter === 0 && r === 3) shape = 'diamond';
           break;
         case 2:
-          place = c <= 1 || c >= 7 || (r === 2 && c >= 3 && c <= 5) || (r === 4 && c === 4);
+          place = c <= 2 || c >= 8 || (r === 2 && c >= 4 && c <= 6) || (r === 4 && c === centerCol);
+          if (place && (c === 2 || c === 8) && r === 3) shape = 'diamond';
           break;
         case 3:
-          place = r <= 2 || c === 0 || c === 8 || (r === 4 && c >= 2 && c <= 6);
+          place = r <= 2 || c === 0 || c === 10 || (r === 4 && c >= 2 && c <= 8);
+          if (place && r === 4 && (c === 3 || c === 7)) shape = 'diamond';
           break;
         case 4:
           place = (r + c) % 2 === 0;
+          if (place && (r * 3 + c) % 7 === 0) shape = 'diamond';
           break;
         case 5:
           place = (r + c) % 3 !== 1;
-          if (place && (r + c) % 3 === 2) shape = c < 4 ? 'tri_bl' : 'tri_br';
+          if (place && (r + c) % 3 === 2) shape = c < centerCol ? 'tri_bl' : 'tri_br';
           break;
         case 6:
           place =
-            (r === 1 && (c === 1 || c === 2 || c === 3 || c === 5 || c === 6 || c === 7)) ||
-            (r === 2 && c >= 0 && c <= 8) ||
-            (r === 3 && c >= 1 && c <= 7) ||
-            (r === 4 && c >= 2 && c <= 6) ||
-            (r === 5 && c >= 3 && c <= 5);
+            (r === 1 && (c >= 1 && c <= 4 || c >= 6 && c <= 9)) ||
+            (r === 2 && c >= 0 && c <= 10) ||
+            (r === 3 && c >= 1 && c <= 9) ||
+            (r === 4 && c >= 2 && c <= 8) ||
+            (r === 5 && c >= 4 && c <= 6);
+          if (place && r === 3 && (c === 3 || c === 7)) shape = 'diamond';
           break;
         case 7:
-          place = r === 1 || r === rows || c === 1 || c === 7 || (r === 3 && (c === 3 || c === 5));
+          place = r === 1 || r === rows || c === 1 || c === 9 || (r === 3 && (c === 4 || c === 6));
+          if (place && r === 3 && (c === 4 || c === 6)) shape = 'diamond';
           break;
         case 8:
-          place = Math.abs(distCenter - (r % 4)) <= 1;
+          place = Math.abs(distCenter - (r % 5)) <= 1;
           if (place && c === 0) shape = 'tri_bl';
-          if (place && c === 8) shape = 'tri_br';
+          if (place && c === 10) shape = 'tri_br';
+          if (place && c === centerCol) shape = 'diamond';
           break;
         default:
-          place = rand() > 0.28;
-          if (place && rand() > 0.76) shape = rand() > 0.5 ? 'tri_bl' : 'tri_br';
+          place = rand() > 0.3;
+          if (place && rand() > 0.82) shape = 'diamond';
+          else if (place && rand() > 0.72) {
+            const tris = ['tri_tl', 'tri_tr', 'tri_bl', 'tri_br'];
+            shape = tris[Math.floor(rand() * 4)];
+          }
           break;
       }
 
@@ -883,7 +910,7 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
         const extraBallProb = isRest ? 0.28 : 0.22;
         if (roll < extraBallProb) {
           extraOrbCount += 1;
-          const bonus = rand() < 0.42 || stageNum >= 8 ? 2 : 1;
+          const bonus = rand() < 0.44 || stageNum >= 8 ? 2 : 1;
           entities.push({
             id: `eb-${r}-${c}`,
             kind: 'extra_ball',
@@ -895,10 +922,11 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
             hp: 1,
             maxHp: 1,
           });
-        } else if (roll < extraBallProb + 0.06) {
+        } else if (roll < extraBallProb + 0.08 && r >= 2) {
           entities.push({
-            id: `coin-${r}-${c}`,
-            kind: 'coin_orb',
+            id: `las-${r}-${c}`,
+            kind: 'laser_orb',
+            laserStyle: rand() < 0.55 ? 'x' : 'hv',
             col: c,
             row: r,
             colSpan: 1,
@@ -908,8 +936,19 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
           });
         } else if (roll < extraBallProb + 0.14 && r >= 2) {
           entities.push({
-            id: `las-${r}-${c}`,
-            kind: 'laser_orb',
+            id: `sc-${r}-${c}`,
+            kind: 'scatter_orb',
+            col: c,
+            row: r,
+            colSpan: 1,
+            rowSpan: 1,
+            hp: 1,
+            maxHp: 1,
+          });
+        } else if (roll < extraBallProb + 0.19) {
+          entities.push({
+            id: `coin-${r}-${c}`,
+            kind: 'coin_orb',
             col: c,
             row: r,
             colSpan: 1,
@@ -922,9 +961,9 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
       }
 
       const gated =
-        allowGates && !isRest && shape === 'rect' && r >= 2 && rand() < (isHard ? 0.18 : 0.12);
+        allowGates && !isRest && shape === 'rect' && r >= 2 && rand() < (isHard ? 0.16 : 0.11);
       const armored =
-        !gated && !isRest && (stageNum >= 4 || isDaily) && shape === 'rect' && rand() < (isHard ? 0.2 : 0.12);
+        !gated && !isRest && (stageNum >= 4 || isDaily) && shape === 'rect' && rand() < (isHard ? 0.18 : 0.1);
       const mult = armored ? 1.38 : 0.78 + rand() * 0.48;
       const hp = Math.max(2, Math.round(baseHp * mult));
       entities.push({
@@ -943,8 +982,8 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
     }
   }
 
-  // Guarantee abundant pink +1 / +2 extra-ball orbs so players gain 3-5+ balls every turn!
-  const guaranteedCols = [1, 4, 7];
+  // Guarantee abundant pink +1 / +2 extra-ball orbs (3–5+ extra balls per shot)
+  const guaranteedCols = [1, 5, 9];
   let idx = 0;
   while (extraOrbCount < 3 && idx < guaranteedCols.length) {
     const col = guaranteedCols[idx];
@@ -966,14 +1005,30 @@ export function generateStageSpec(stageNum, isDaily = false, isRescue = false) {
     idx += 1;
   }
 
-  // Ensure at least one X-Laser cube on stage >= 2 for exciting blue laser streaks!
+  // Guarantee at least one Laser orb and one Scatter orb on stage >= 2
   if (stageNum >= 2 && !entities.some((e) => e.kind === 'laser_orb')) {
     const row = Math.min(rows + 1, 7);
     if (!entities.some((e) => e.col === 3 && e.row === row)) {
       entities.push({
         id: 'las-safe-1',
         kind: 'laser_orb',
+        laserStyle: 'x',
         col: 3,
+        row,
+        colSpan: 1,
+        rowSpan: 1,
+        hp: 1,
+        maxHp: 1,
+      });
+    }
+  }
+  if (stageNum >= 2 && !entities.some((e) => e.kind === 'scatter_orb')) {
+    const row = Math.min(rows + 1, 7);
+    if (!entities.some((e) => e.col === 7 && e.row === row)) {
+      entities.push({
+        id: 'sc-safe-1',
+        kind: 'scatter_orb',
+        col: 7,
         row,
         colSpan: 1,
         rowSpan: 1,

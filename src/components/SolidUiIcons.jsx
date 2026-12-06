@@ -122,10 +122,26 @@ export function SolidCrownIcon({ className = 'w-6 h-6', color = '#A83800' }) {
   );
 }
 
-export function SolidDownRecallIcon({ className = 'w-4 h-4', color = '#A83800' }) {
+export function SolidDownRecallIcon({ className = 'w-4 h-4', color = '#9A3400' }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill={color}>
       <path d="M4 6 L12 19 L20 6 Z" />
+    </svg>
+  );
+}
+
+export function SolidHammerIcon({ className = 'w-16 h-16' }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none">
+      {/* Wooden/Green Handle */}
+      <rect x="28" y="28" width="10" height="30" rx="4" fill="#16A34A" stroke="#052E16" strokeWidth="3" transform="rotate(-35 33 43)" />
+      {/* Heavy Chunky Emerald Hammer Head */}
+      <rect x="11" y="10" width="34" height="17" rx="5" fill="#4DFF91" stroke="#052E16" strokeWidth="3.2" transform="rotate(-35 28 19)" />
+      {/* Specular shine on hammer head */}
+      <rect x="16" y="13" width="22" height="4.5" rx="2" fill="#DCFFE8" transform="rotate(-35 28 19)" />
+      {/* Impact stars */}
+      <circle cx="51" cy="14" r="3.2" fill="#FFE838" />
+      <circle cx="55" cy="24" r="2.2" fill="#FFE838" />
     </svg>
   );
 }

@@ -47,6 +47,10 @@ class ZenSoundEngine {
     this.lastLaunchTime = 0;
     this.lastWallTime = 0;
     this.lastBreakTime = 0;
+    this.lastUiClickTime = 0;
+    this.lastSirenTime = 0;
+    this.activeVoices = 0;
+    this.maxVoices = 12;
 
     this.musicTimer = null;
     this.musicStep = 0;
@@ -165,118 +169,213 @@ class ZenSoundEngine {
     osc.stop(now + duration + 0.02);
   }
 
-  // 1. Classic Neon Arcade crisp rapid launch synth pop for every ball fired
-  playBallLaunch(ballIdx = 0) {
+  // 0A. Cheerful Soft UI Bubble-Pop / Tick for EVERY button across Home, Store, Map & Modals
+  playUiClick() {
     const vol = this.getSfxGain(0.085);
     if (!vol) return;
     const nowMs = performance.now();
-    if (nowMs - this.lastLaunchTime < 26) return;
+    if (nowMs - this.lastUiClickTime < 45) return;
+    this.lastUiClickTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(840, now + 0.036);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.048);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.052);
+  }
+
+  // 0B. Fast Mechanical Cascade Stacking SFX on Stage Entry
+  playStageCascade() {
+    const vol = this.getSfxGain(0.075);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const baseNow = ctx.currentTime;
+    for (let i = 0; i < 7; i++) {
+      const t = baseNow + i * 0.036;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const f = 260 + i * 48;
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.72, t + 0.028);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.034);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.038);
+    }
+  }
+
+  // 0C. Light Mechanical Row Step-Down Thud at End of Each Turn
+  playRowDropThud() {
+    const vol = this.getSfxGain(0.09);
+    if (!vol) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(155, now);
+    osc.frequency.exponentialRampToValueAtTime(62, now + 0.068);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.076);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.082);
+  }
+
+  // 0D. Urgent Danger Siren (2 Rising-and-Falling Cycles) when [ ! ] Danger Row Blinks
+  playDangerSiren() {
+    const vol = this.getSfxGain(0.14);
+    if (!vol) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastSirenTime < 1400) return;
+    this.lastSirenTime = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    for (let cycle = 0; cycle < 2; cycle++) {
+      const start = now + cycle * 0.42;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, start);
+      osc.frequency.linearRampToValueAtTime(980, start + 0.19);
+      osc.frequency.linearRampToValueAtTime(520, start + 0.38);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1850, start);
+
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(vol * 0.72, start + 0.04);
+      g.gain.setValueAtTime(vol * 0.68, start + 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.39);
+
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.4);
+    }
+    this.vibrate([25, 35, 25]);
+  }
+
+  // 1. Classic Neon Arcade crisp rapid launch synth pop for every ball fired
+  playBallLaunch(ballIdx = 0) {
+    const vol = this.getSfxGain(0.07);
+    if (!vol) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastLaunchTime < 42 || this.activeVoices >= this.maxVoices) return;
     this.lastLaunchTime = nowMs;
 
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    this.activeVoices++;
 
     const osc = ctx.createOscillator();
-    const shimmer = ctx.createOscillator();
     const gain = ctx.createGain();
-    const sGain = ctx.createGain();
-    const pitchJitter = 1 + ((ballIdx % 6) - 2.5) * 0.025;
+    const pitchJitter = 1 + ((ballIdx % 5) - 2) * 0.02;
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(360 * pitchJitter, now);
-    osc.frequency.exponentialRampToValueAtTime(880 * pitchJitter, now + 0.032);
-
-    shimmer.type = 'triangle';
-    shimmer.frequency.setValueAtTime(720 * pitchJitter, now);
-    shimmer.frequency.exponentialRampToValueAtTime(1440 * pitchJitter, now + 0.025);
+    osc.frequency.setValueAtTime(420 * pitchJitter, now);
+    osc.frequency.exponentialRampToValueAtTime(900 * pitchJitter, now + 0.026);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.044);
-
-    sGain.gain.setValueAtTime(0.0006, now);
-    sGain.gain.exponentialRampToValueAtTime(vol * 0.28, now + 0.004);
-    sGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.032);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.036);
 
     osc.connect(gain);
-    shimmer.connect(sGain);
     gain.connect(ctx.destination);
-    sGain.connect(ctx.destination);
+    osc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+    };
     osc.start(now);
-    shimmer.start(now);
-    osc.stop(now + 0.05);
-    shimmer.stop(now + 0.038);
+    osc.stop(now + 0.04);
   }
 
   // 2. Subtle crisp rim bounce on walls
   playWallBounce() {
-    const vol = this.getSfxGain(0.032);
+    const vol = this.getSfxGain(0.028);
     if (!vol) return;
     const nowMs = performance.now();
-    if (nowMs - this.lastWallTime < 35) return;
+    if (nowMs - this.lastWallTime < 55 || this.activeVoices >= this.maxVoices) return;
     this.lastWallTime = nowMs;
 
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+    this.activeVoices++;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(290, now);
-    osc.frequency.exponentialRampToValueAtTime(210, now + 0.028);
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(200, now + 0.024);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+    };
     osc.start(now);
-    osc.stop(now + 0.038);
+    osc.stop(now + 0.032);
   }
 
-  // 3. Rhythmic Melodic Combo Pitch Escalation on Brick Hit
+  // 3. Throttled Ultra-Crisp Arcade Pop/Tick on Brick Hit (Zero distortion even at 200+ balls!)
   playBrickHit(combo = 0) {
-    const vol = this.getSfxGain(0.08);
+    const vol = this.getSfxGain(0.072);
     if (!vol) return;
     const nowMs = performance.now();
-    if (nowMs - this.lastHitTime < 22) return;
+    if (nowMs - this.lastHitTime < 38 || this.activeVoices >= this.maxVoices) return;
     this.lastHitTime = nowMs;
 
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const idx = Math.min(COMBO_SCALE.length - 1, Math.floor(combo / 2));
+    this.activeVoices++;
+    const idx = Math.min(COMBO_SCALE.length - 1, Math.floor(combo / 3));
     const freq = COMBO_SCALE[idx];
 
     const osc = ctx.createOscillator();
-    const overtone = ctx.createOscillator();
     const gain = ctx.createGain();
-    const overGain = ctx.createGain();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + 0.055);
-
-    overtone.type = 'sine';
-    overtone.frequency.setValueAtTime(freq * 2, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.06, now + 0.032);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
-
-    overGain.gain.setValueAtTime(0.0005, now);
-    overGain.gain.exponentialRampToValueAtTime(vol * (combo > 8 ? 0.38 : 0.18), now + 0.004);
-    overGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.046);
 
     osc.connect(gain);
-    overtone.connect(overGain);
     gain.connect(ctx.destination);
-    overGain.connect(ctx.destination);
-
+    osc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+    };
     osc.start(now);
-    overtone.start(now);
-    osc.stop(now + 0.082);
-    overtone.stop(now + 0.055);
+    osc.stop(now + 0.05);
   }
 
   // 4. Punchy Multi-Layered Brick Shatter (Sub-Thump + Crisp Noise Crack + Bright Pop)

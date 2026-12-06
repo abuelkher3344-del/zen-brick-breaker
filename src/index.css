@@ -54,13 +54,19 @@
     repeating-linear-gradient(90deg, rgba(20, 24, 36, 0.03) 0 1px, transparent 1px 56px);
 }
 
-/* Thin Warm Dark Brick Wall Strip for Gameplay Top (48px) & Bottom (68px) Bars */
+/* Prominent Dark-Gray Masonry Brick Wall for Gameplay Bottom Bar (86px) & Top Bar (52px) */
 .brick-bar-strip {
-  background-color: #211510;
+  background-color: #2c2f3a;
   background-image:
-    linear-gradient(180deg, rgba(255, 140, 40, 0.09) 0%, rgba(0, 0, 0, 0.28) 100%),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0 2px, transparent 2px 17px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 2px, transparent 2px 38px);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.34) 100%),
+    repeating-linear-gradient(0deg, #161820 0 2.5px, transparent 2.5px 21px),
+    repeating-linear-gradient(90deg, #161820 0 2.5px, transparent 2.5px 46px);
+}
+
+/* Light-Gray Stone Ledge directly atop the 86px Bottom Brick Bar */
+.brick-stone-ledge {
+  border-top: 5px solid #cbd2dc;
+  box-shadow: inset 0 2px 0 #8d96a6;
 }
 
 /* ============================================================================
@@ -68,15 +74,15 @@
    ============================================================================ */
 .btn-golden-square {
   position: relative;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffe033 0%, #ffa200 55%, #ff7700 100%);
-  border-top: 1.5px solid rgba(255, 255, 255, 0.88);
-  border-left: 1.5px solid rgba(255, 232, 130, 0.65);
-  border-right: 1.5px solid rgba(255, 200, 80, 0.55);
-  border-bottom: 4px solid #c84b00;
-  color: #a83800;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
-  transition: transform 60ms linear;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #ffe838 0%, #ffb000 55%, #ff7700 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.9);
+  border-left: 1.5px solid rgba(255, 236, 130, 0.72);
+  border-right: 1.5px solid rgba(255, 210, 90, 0.62);
+  border-bottom: 4px solid #c64800;
+  color: #9a3400;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.68);
+  transition: transform 55ms linear;
 }
 
 .btn-golden-square:active:not(:disabled) {
@@ -84,22 +90,24 @@
   border-bottom-width: 2px;
 }
 
-/* Center Dark Lightning Turbo Button (#26140C with Glowing #FF5500 Border) */
+/* Center Dark Lightning Turbo Button (#241108 with Double Bright Orange Border #FF5500) */
 .btn-turbo-bolt {
   position: relative;
-  border-radius: 14px;
-  background: #26140c;
+  border-radius: 16px;
+  background: #241108;
   border: 3px solid #ff5500;
-  border-bottom: 4px solid #ff5500;
+  border-bottom: 5px solid #c64800;
+  outline: 2px solid rgba(255, 136, 0, 0.65);
+  outline-offset: -6px;
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 190, 110, 0.45);
-  transition: transform 60ms linear;
+  transition: transform 55ms linear;
 }
 
 .btn-turbo-bolt-active {
-  background: #3d1d0d;
-  border-color: #ffe033;
+  background: #3d1c0a;
+  border-color: #ffe838;
   border-bottom-color: #ff7700;
+  outline-color: #ffe838;
 }
 
 .btn-turbo-bolt:active:not(:disabled) {
