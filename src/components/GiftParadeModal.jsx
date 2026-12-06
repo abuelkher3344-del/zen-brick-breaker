@@ -50,7 +50,7 @@ export default function GiftParadeModal() {
   return (
     <div
       id="gift-parade-modal"
-      className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-black/82  flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeModal();
       }}

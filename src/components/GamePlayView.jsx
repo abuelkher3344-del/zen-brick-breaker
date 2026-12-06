@@ -30,6 +30,12 @@ import {
 } from '../data/gameCatalog';
 import { purchaseStorePack } from '../services/billingService';
 import PowerupIcon from './PowerupIcon';
+import {
+  SolidBallShopIcon,
+  SolidDownRecallIcon,
+  SolidLightningIcon,
+  SolidPauseIcon,
+} from './SolidUiIcons';
 
 export default function GamePlayView() {
   const {
@@ -326,93 +332,112 @@ export default function GamePlayView() {
       : (victoryInfo.isDaily ? 18 : victoryInfo.isBoss ? 15 : victoryInfo.stars === 3 ? 4 : 2) * (save.vip ? 2 : 1)
     : 0;
 
+  const puClearRow = POWERUPS_CATALOG[0];
+  const puDoubleBalls = POWERUPS_CATALOG[1];
+  const puSquareBomb = POWERUPS_CATALOG[2];
+  const puCrossLaser = POWERUPS_CATALOG[3];
+
+  const barPct =
+    hud.bossMaxHp > 0
+      ? Math.max(0, Math.min(100, Math.round((hud.bossHp / hud.bossMaxHp) * 100)))
+      : Math.max(4, Math.min(100, hud.progressPct));
+
+  const renderGoldenPowerupBtn = (pu) => {
+    const qty = save.boosters[pu.key] || 0;
+    const isActiveDouble = pu.key === 'doubleBalls' && hud.doubleActive;
+    return (
+      <button
+        key={pu.key}
+        id={`powerup-btn-${pu.key}`}
+        onClick={() => handlePowerupTap(pu)}
+        className={`relative w-[54px] h-[54px] btn-golden-square flex flex-col items-center justify-center gap-0.5 shrink-0 ${
+          isActiveDouble ? 'ring-2 ring-[#FFFFFF]' : ''
+        }`}
+        title={isAr ? pu.nameAr : pu.nameEn}
+        aria-label={isAr ? pu.nameAr : pu.nameEn}
+      >
+        <PowerupIcon type={pu.key} className="w-[26px] h-[26px]" color="#A83800" />
+        <span className="text-[12px] font-black font-mono leading-none text-[#A83800]">
+          {qty > 0 ? qty : '+'}
+        </span>
+      </button>
+    );
+  };
+
   return (
     <div className="flex flex-col h-full w-full relative">
       {/* =====================================================================
-          GLOSSY 3D GAMEPLAY TOP HUD (Pause + Stage Progress + Gold + 2x >> + Sound)
+          COMPACT 48px BRICK-WALL TOP BAR
+          Left: Golden-Orange Ball Store | Center: Stage, Score & 3-Star Bar | Right: Glossy Pink/Red Pause
          ===================================================================== */}
       <div
-        className={`w-full px-2.5 sm:px-4 md:px-6 py-2.5 border-b-2 shrink-0 ${
-          isDark
-            ? 'bg-[#121726]/95 border-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.45)]'
-            : 'bg-[#FFFDF8] border-slate-300'
-        }`}
+        dir="ltr"
+        className="w-full h-[48px] px-2.5 sm:px-4 brick-bar-strip border-b-2 border-[#FF8800]/55 shrink-0 flex items-center justify-between gap-2.5"
       >
-        <div className="flex items-center justify-between gap-2 md:gap-4">
-          {/* Big 3D Orange Pause Button */}
-          <button
-            id="pause-game-btn"
-            onClick={() => setPaused(true)}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl btn-3d btn-3d-orange flex items-center justify-center shrink-0"
-            aria-label="Pause"
-            title={isAr ? 'إيقاف مؤقت' : 'Pause'}
-          >
-            <Pause className="w-5 h-5 sm:w-6 sm:h-6 text-white fill-white" />
-          </button>
+        {/* Left: Glossy Golden-Orange Ball Shop Button */}
+        <button
+          id="hud-ball-shop-btn"
+          onClick={() => openStoreModal('balls')}
+          className="w-[38px] h-[38px] btn-golden-square !rounded-[12px] flex items-center justify-center shrink-0"
+          aria-label={isAr ? 'متجر الكور' : 'Ball Shop'}
+          title={isAr ? 'متجر الكور' : 'Ball Shop'}
+        >
+          <SolidBallShopIcon className="w-6 h-6" color="#A83800" />
+        </button>
 
-          {/* Center Stage Title, Score & Neon Progress Bar */}
-          <div className="flex-1 text-center min-w-0">
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-base md:text-lg font-black truncate">
-              {playConfig.mode === 'rescue' && <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5 text-[#38BDF8] shrink-0" />}
-              {hud.bossMaxHp > 0 && <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFE854] shrink-0" />}
-              <span className="truncate">{modeTitle}</span>
-              <span className="opacity-40">•</span>
-              <span className="font-mono text-[#4DFF91]">{hud.score}</span>
-            </div>
+        {/* Center: Stage Number, Score & 3-Star Progress Bar */}
+        <div className="flex-1 min-w-0 max-w-[340px] flex flex-col justify-center">
+          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-black leading-none text-white">
+            {playConfig.mode === 'rescue' && <ShieldAlert className="w-3.5 h-3.5 text-[#00D4FF] shrink-0" />}
+            {hud.bossMaxHp > 0 && <Crown className="w-3.5 h-3.5 text-[#FFE033] shrink-0" />}
+            <span className="truncate">{modeTitle}</span>
+            <span className="opacity-45">•</span>
+            <span className="font-mono text-[#FFE033]">{hud.score.toLocaleString()}</span>
+          </div>
 
-            {playConfig.mode !== 'endless' && (
+          {playConfig.mode !== 'endless' && (
+            <div className="relative mt-1.5 h-2.5 w-full rounded-full bg-[#0E1320] border border-[#FF8800]/45 overflow-visible">
               <div
-                className={`mt-1.5 h-2.5 w-full max-w-[230px] md:max-w-[360px] mx-auto rounded-full overflow-hidden border ${
-                  isDark ? 'bg-black/45 border-white/15' : 'bg-slate-200 border-slate-300'
-                }`}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${
-                      hud.bossMaxHp > 0
-                        ? Math.round((hud.bossHp / hud.bossMaxHp) * 100)
-                        : Math.max(8, hud.progressPct)
-                    }%`,
-                    background:
-                      hud.bossMaxHp > 0
-                        ? 'linear-gradient(90deg, #D946EF, #FFE854)'
-                        : 'linear-gradient(90deg, #39FF88, #38BDF8)',
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Right Quick 2x Speed (>>) + Recall Button (while firing) + Sound */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              id="hud-fast2x-btn"
-              onClick={() => engineRef.current?.toggleFastForward()}
-              className={`px-2.5 sm:px-3 h-10 sm:h-11 rounded-2xl btn-3d font-black text-xs sm:text-sm flex items-center gap-1 ${
-                hud.fastForward ? 'btn-3d-green ring-2 ring-[#FFE854]' : 'btn-3d-blue'
-              }`}
-              title={t.fast2x}
-            >
-              <FastForward className="w-4 h-4" />
-              <span>2×</span>
-            </button>
-
-            <button
-              onClick={toggleSound}
-              className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl btn-3d flex items-center justify-center ${
-                save.soundEnabled && (save.sfxVolume ?? 0.85) > 0 ? 'btn-3d-purple' : 'btn-3d-red'
-              }`}
-              aria-label="Sound"
-            >
-              {save.soundEnabled && (save.sfxVolume ?? 0.85) > 0 ? (
-                <Volume2 className="w-5 h-5 text-white" />
-              ) : (
-                <VolumeX className="w-5 h-5 text-white" />
-              )}
-            </button>
-          </div>
+                className="h-full rounded-full"
+                style={{
+                  width: `${barPct}%`,
+                  background:
+                    hud.bossMaxHp > 0
+                      ? 'linear-gradient(90deg, #FF3B8D, #FFE033)'
+                      : 'linear-gradient(90deg, #FFE033, #FF7700)',
+                }}
+              />
+              {/* 3 Crisp Star Markers along progress track */}
+              {[33, 66, 98].map((mark, idx) => {
+                const lit = hud.bossMaxHp > 0 ? 100 - barPct >= mark - 10 : barPct >= mark;
+                return (
+                  <span
+                    key={idx}
+                    style={{ left: `${mark}%` }}
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                  >
+                    <Star
+                      className={`w-3.5 h-3.5 ${
+                        lit ? 'text-[#FFE033] fill-[#FFE033]' : 'text-slate-500 fill-[#1E293B]'
+                      }`}
+                    />
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
+
+        {/* Right: Glossy Pink/Red Pause Button */}
+        <button
+          id="pause-game-btn"
+          onClick={() => setPaused(true)}
+          className="w-[38px] h-[38px] btn-pause-pink flex items-center justify-center shrink-0"
+          aria-label="Pause"
+          title={isAr ? 'إيقاف مؤقت' : 'Pause'}
+        >
+          <SolidPauseIcon className="w-4 h-4" color="#FFFFFF" />
+        </button>
       </div>
 
       {/* 60 FPS Full-Bleed Dynamic Canvas Arena */}
@@ -433,100 +458,67 @@ export default function GamePlayView() {
 
         {/* Boss Entrance Warning Banner */}
         {bossBannerVisible && (
-          <div className="pointer-events-none absolute top-4 inset-x-4 z-20 flex justify-center animate-gentle-pop">
-            <div className="px-5 py-2.5 rounded-2xl arcade-ribbon-red text-white font-black text-sm shadow-2xl flex items-center gap-2">
-              <Crown className="w-5 h-5 text-[#FFE854]" />
+          <div className="pointer-events-none absolute top-3 inset-x-4 z-20 flex justify-center animate-gentle-pop">
+            <div className="px-4 py-2 rounded-2xl arcade-ribbon-red text-white font-black text-sm flex items-center gap-2">
+              <Crown className="w-5 h-5 text-[#FFE033]" />
               <span>{isAr ? `⚠️ تحدي الزعيم — المرحلة ${playConfig.stageNum}` : `⚠️ BOSS BATTLE — STAGE ${playConfig.stageNum}`}</span>
             </div>
           </div>
         )}
 
-        {/* Readable Aim Hint before player starts aiming */}
-        {hud.phase === 'aiming' && hud.score === 0 && !hud.isAiming && !paused && !quickRefillPu && (
-          <div className="pointer-events-none absolute bottom-12 inset-x-0 flex justify-center px-3">
-            <span className="px-4 py-2 rounded-full text-xs font-extrabold shadow-lg backdrop-blur-md bg-[#121726]/92 text-[#FFE854] border-2 border-[#39FF88]/60">
-              🎯 {t.aimHint}
-            </span>
-          </div>
-        )}
-
-        {/* Prominent 3D Pull-Down Recall + 2x Speed Action Pill while balls fly */}
+        {/* Crisp Golden-Yellow Pull-Down Recall Button (▼ مجاناً) while balls are flying */}
         {hud.phase === 'firing' && !paused && !quickRefillPu && (
-          <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-3 px-4 z-20 animate-gentle-pop">
+          <div className="absolute bottom-2 inset-x-0 flex items-center justify-center z-20 pointer-events-none">
             <button
               id="recall-balls-btn"
               onClick={() => engineRef.current?.recallBalls()}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl btn-3d btn-3d-orange font-black text-sm shadow-2xl"
+              className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 btn-golden-square !rounded-full font-black text-xs text-[#A83800]"
             >
-              <ArrowDownToLine className="w-5 h-5" />
-              <span>{t.recall}</span>
-            </button>
-            <button
-              onClick={() => engineRef.current?.toggleFastForward()}
-              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl btn-3d font-black text-sm shadow-2xl ${
-                hud.fastForward ? 'btn-3d-green ring-2 ring-[#FFE854]' : 'btn-3d-blue'
-              }`}
-            >
-              <FastForward className="w-5 h-5" />
-              <span>{t.fast2x}</span>
+              <SolidDownRecallIcon className="w-3.5 h-3.5" color="#A83800" />
+              <span>{isAr ? 'مجاناً — إنزال الكور' : 'FREE PULL DOWN'}</span>
             </button>
           </div>
         )}
       </div>
 
       {/* =====================================================================
-          4 LARGE GLOWING CIRCULAR POWER-UPS BAR (Bottom of Gameplay Screen)
+          COMPACT 68px SINGLE-ROW BRICK-WALL BOTTOM BAR (5 Aligned Buttons!)
+          Left 2: Clear Row + Double Balls | Center: Dark #26140C Glowing ⚡ | Right 2: Square Bomb + Laser
          ===================================================================== */}
       <div
         id="gameplay-powerups-bar"
-        className={`w-full px-2.5 sm:px-5 md:px-8 pt-3 pb-3 sm:py-3.5 border-t-2 shrink-0 ${
-          isDark
-            ? 'bg-[#121726]/96 border-[#FFE854]/30 shadow-[0_-8px_24px_rgba(0,0,0,0.5)]'
-            : 'bg-[#EFE9DC] border-slate-300'
-        }`}
+        dir="ltr"
+        className="w-full h-[68px] px-2 sm:px-4 brick-bar-strip border-t-2 border-[#FF8800]/65 shrink-0 flex items-center justify-center"
       >
-        <div className="w-full max-w-2xl mx-auto grid grid-cols-4 gap-2 sm:gap-4">
-          {POWERUPS_CATALOG.map((pu) => {
-            const qty = save.boosters[pu.key] || 0;
-            const isActiveDouble = pu.key === 'doubleBalls' && hud.doubleActive;
+        <div className="w-full max-w-md flex items-center justify-between gap-2">
+          {/* Left 2 Crisp Golden-Orange 54x54 Buttons */}
+          {renderGoldenPowerupBtn(puClearRow)}
+          {renderGoldenPowerupBtn(puDoubleBalls)}
 
-            return (
-              <div key={pu.key} className="flex flex-col items-center gap-1">
-                <button
-                  id={`powerup-btn-${pu.key}`}
-                  onClick={() => handlePowerupTap(pu)}
-                  className={`relative w-14 h-14 sm:w-16 sm:h-16 md:w-[70px] md:h-[70px] rounded-full btn-3d ${pu.btnStyle} flex items-center justify-center transition ${
-                    isActiveDouble ? 'ring-3 ring-[#FFE854] animate-pulse scale-105' : ''
-                  }`}
-                  style={{
-                    boxShadow: `0 5px 0 rgba(0,0,0,0.45), 0 0 18px ${pu.glow}`,
-                  }}
-                  title={isAr ? pu.nameAr : pu.nameEn}
-                >
-                  {/* Floating Counter Badge (×N or + Buy/AD when 0) */}
-                  <span
-                    className={`absolute -top-1.5 -end-1.5 min-w-[26px] px-1.5 py-0.5 rounded-full text-[11px] font-black font-mono shadow-lg border-2 ${
-                      qty > 0
-                        ? 'bg-[#0F172A] border-[#FFE854] text-[#FFE854]'
-                        : 'bg-[#DC2626] border-[#FFE854] text-white animate-bounce'
-                    }`}
-                  >
-                    {qty > 0 ? `×${qty}` : '+'}
-                  </span>
+          {/* Exact Center: Dark #26140C Turbo Lightning Button with Glowing #FF5500 Border */}
+          <button
+            id="hud-fast2x-btn"
+            onClick={() => engineRef.current?.toggleFastForward()}
+            className={`relative w-[54px] h-[54px] btn-turbo-bolt flex flex-col items-center justify-center shrink-0 ${
+              hud.fastForward ? 'btn-turbo-bolt-active' : ''
+            }`}
+            aria-label={t.fast2x}
+            title={t.fast2x}
+          >
+            <SolidLightningIcon
+              className="w-7 h-7"
+              color={hud.fastForward ? '#FFE033' : '#FFFFFF'}
+            />
+            {hud.fastForward && (
+              <span className="absolute -top-2 px-1.5 py-0.5 rounded-full bg-[#FFE033] text-[#26140C] text-[9px] font-black leading-none">
+                2×
+              </span>
+            )}
+          </button>
 
-                  <PowerupIcon type={pu.key} className="w-8 h-8 sm:w-9 sm:h-9 drop-shadow" />
-                </button>
-
-                <span
-                  className={`text-[10.5px] sm:text-xs font-black text-center leading-tight truncate max-w-full ${
-                    isDark ? 'text-slate-100' : 'text-slate-900'
-                  }`}
-                >
-                  {isAr ? pu.shortAr : pu.shortEn}
-                </span>
-              </div>
-            );
-          })}
+          {/* Right 2 Crisp Golden-Orange 54x54 Buttons */}
+          {renderGoldenPowerupBtn(puSquareBomb)}
+          {renderGoldenPowerupBtn(puCrossLaser)}
         </div>
       </div>
 
@@ -536,7 +528,7 @@ export default function GamePlayView() {
       {quickRefillPu && (
         <div
           id="quick-refill-powerup-modal"
-          className="absolute inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="absolute inset-0 z-40 bg-[#0A0D18]/86 flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setQuickRefillPu(null);
           }}
@@ -628,7 +620,7 @@ export default function GamePlayView() {
       {paused && !victoryInfo && !gameOverInfo && (
         <div
           id="gameplay-pause-modal"
-          className="absolute inset-0 z-40 bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+          className="absolute inset-0 z-40 bg-[#0A0D18]/88 flex items-center justify-center p-3 sm:p-5"
         >
           <div className="w-full max-w-md rounded-[30px] arcade-panel border-[#39FF88] overflow-hidden animate-gentle-pop">
             <div className="arcade-ribbon-red px-5 py-3.5 text-center relative">
@@ -759,8 +751,8 @@ export default function GamePlayView() {
           STAGE VICTORY MODAL
          ===================================================================== */}
       {victoryInfo && (
-        <div className="absolute inset-0 z-40 bg-black/82 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm md:max-w-md rounded-[30px] arcade-panel border-[#FFE854] p-6 text-white text-center space-y-4 shadow-2xl animate-gentle-pop">
+        <div className="absolute inset-0 z-40 bg-[#0A0D18]/88 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm md:max-w-md rounded-[30px] arcade-panel border-[#FFE854] p-6 text-white text-center space-y-4  animate-gentle-pop">
             <div className="flex justify-center gap-2">
               {[1, 2, 3].map((st) => (
                 <Star
@@ -861,8 +853,8 @@ export default function GamePlayView() {
           GAME OVER MODAL
          ===================================================================== */}
       {gameOverInfo && (
-        <div className="absolute inset-0 z-40 bg-black/82 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm md:max-w-md rounded-[30px] arcade-panel border-[#FF5C77] p-6 text-white text-center space-y-4 shadow-2xl animate-gentle-pop">
+        <div className="absolute inset-0 z-40 bg-[#0A0D18]/88 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm md:max-w-md rounded-[30px] arcade-panel border-[#FF5C77] p-6 text-white text-center space-y-4  animate-gentle-pop">
             <Sparkles className="w-12 h-12 text-[#FF66B2] mx-auto" />
             <div>
               <h3 className="text-2xl font-black text-[#FF66B2]">{t.gameOverTitle}</h3>

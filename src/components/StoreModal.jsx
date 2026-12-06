@@ -239,8 +239,8 @@ export default function StoreModal() {
                   </span>
 
                   <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-3xl bg-gradient-to-b from-[#4DFF91] to-[#16A34A] border-2 border-[#BBF7D0] flex items-center justify-center shrink-0 shadow-[0_6px_0_#14532D]">
-                      <PowerupIcon type="doubleBalls" className="w-14 h-14" />
+                    <div className="w-[68px] h-[68px] btn-golden-square flex items-center justify-center shrink-0">
+                      <PowerupIcon type="doubleBalls" className="w-11 h-11" color="#A83800" />
                     </div>
                     <div className="space-y-1">
                       <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFE854]/20 border border-[#FFE854]/50 text-[#FFE854] text-xs font-black">
@@ -362,7 +362,7 @@ export default function StoreModal() {
                 return (
                   <div
                     key={deal.sku}
-                    className={`relative rounded-3xl p-5 pt-7 border-2 bg-gradient-to-b ${deal.gradient} ${deal.border} flex flex-col justify-between gap-4 shadow-2xl ${
+                    className={`relative rounded-3xl p-5 pt-7 border-2 bg-gradient-to-b ${deal.gradient} ${deal.border} flex flex-col justify-between gap-4  ${
                       deal.isBest ? 'ring-2 ring-[#FFE854]' : ''
                     }`}
                   >
@@ -398,7 +398,9 @@ export default function StoreModal() {
                             {it.key === 'gold' ? (
                               <span className="text-2xl leading-none">🪙</span>
                             ) : (
-                              <PowerupIcon type={it.key} className="w-7 h-7 shrink-0" />
+                              <div className="w-9 h-9 btn-golden-square !rounded-[10px] !border-b-2 flex items-center justify-center shrink-0">
+                                <PowerupIcon type={it.key} className="w-5 h-5 shrink-0" color="#A83800" />
+                              </div>
                             )}
                             <div className="min-w-0">
                               <div className="text-sm font-black font-mono text-[#FFE854] leading-none">{it.qty}</div>
@@ -461,14 +463,8 @@ export default function StoreModal() {
                         key={pu.key}
                         className="rounded-2xl p-2.5 sm:p-3 bg-black/40 border border-[#FFE854]/45 flex flex-col items-center text-center gap-1"
                       >
-                        <div
-                          className="w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center border-2 border-white/50 shadow-lg"
-                          style={{
-                            background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.28), ${pu.accent})`,
-                            boxShadow: `0 0 14px ${pu.glow}`,
-                          }}
-                        >
-                          <PowerupIcon type={pu.key} className="w-7 h-7 sm:w-8 sm:h-8" />
+                        <div className="w-[52px] h-[52px] btn-golden-square flex items-center justify-center">
+                          <PowerupIcon type={pu.key} className="w-7 h-7" color="#A83800" />
                         </div>
                         <div className="text-base sm:text-xl font-black font-mono text-[#FFE854] leading-none mt-0.5">
                           ×{count}
@@ -503,15 +499,9 @@ export default function StoreModal() {
                       )}
 
                       <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className="relative w-16 h-16 rounded-full flex items-center justify-center border-2 border-white/60 shrink-0"
-                          style={{
-                            background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.35), ${pu.accent})`,
-                            boxShadow: `0 0 18px ${pu.glow}`,
-                          }}
-                        >
-                          <PowerupIcon type={pu.key} className="w-10 h-10" />
-                          <span className="absolute -bottom-1 -end-1 px-2 py-0.5 rounded-full bg-[#0F172A] border border-[#FFE854] text-[11px] font-mono font-black text-[#FFE854]">
+                        <div className="relative w-[58px] h-[58px] btn-golden-square flex items-center justify-center shrink-0">
+                          <PowerupIcon type={pu.key} className="w-8 h-8" color="#A83800" />
+                          <span className="absolute -bottom-1.5 -end-1.5 px-2 py-0.5 rounded-full bg-[#26140C] border border-[#FFE033] text-[11px] font-mono font-black text-[#FFE033]">
                             ×{pu.packQty}
                           </span>
                         </div>

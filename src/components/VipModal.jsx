@@ -36,7 +36,7 @@ export default function VipModal() {
   return (
     <div
       id="vip-modal"
-      className="fixed inset-0 z-50 bg-black/84 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-black/84  flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeModal();
       }}

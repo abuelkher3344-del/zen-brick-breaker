@@ -184,7 +184,7 @@ export default function RewardedAdModal() {
       {/* Full-Screen Animated Video Ad Showcase Stage */}
       <div className="flex-1 px-5 py-3 flex flex-col items-center justify-center relative">
         <div
-          className="w-full max-w-md md:max-w-lg rounded-[28px] p-6 md:p-8 border border-white/20 shadow-2xl relative overflow-hidden text-center space-y-4 transition-all duration-700"
+          className="w-full max-w-md md:max-w-lg rounded-[28px] p-6 md:p-8 border border-white/20  relative overflow-hidden text-center space-y-4 transition-all duration-700"
           style={{
             background: `linear-gradient(145deg, ${scene.accentFrom}, ${scene.accentTo})`,
           }}
@@ -198,7 +198,7 @@ export default function RewardedAdModal() {
             <span>{isAr ? scene.badgeAr : scene.badgeEn}</span>
           </div>
 
-          <div className="w-24 h-24 mx-auto rounded-3xl bg-white/15 backdrop-blur-md border-2 border-white/30 flex items-center justify-center text-5xl shadow-xl">
+          <div className="w-24 h-24 mx-auto rounded-3xl bg-white/15  border-2 border-white/30 flex items-center justify-center text-5xl shadow-xl">
             {scene.icon}
           </div>
 
@@ -294,8 +294,8 @@ export default function RewardedAdModal() {
 
       {/* Early Exit Warning Overlay (Strictly No Reward if Closed Early!) */}
       {showQuitConfirm && !adCompleted && (
-        <div className="absolute inset-0 z-30 bg-black/85 backdrop-blur-md flex items-center justify-center p-5">
-          <div className="w-full max-w-xs rounded-3xl bg-[#1F2A40] border-2 border-rose-400/50 p-5 text-center space-y-4 shadow-2xl animate-gentle-pop">
+        <div className="absolute inset-0 z-30 bg-black/85  flex items-center justify-center p-5">
+          <div className="w-full max-w-xs rounded-3xl bg-[#1F2A40] border-2 border-rose-400/50 p-5 text-center space-y-4  animate-gentle-pop">
             <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
               <AlertTriangle className="w-7 h-7" />
             </div>

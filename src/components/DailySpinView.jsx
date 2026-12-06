@@ -125,7 +125,7 @@ export default function DailySpinView() {
           <svg
             id="lucky-wheel-svg"
             viewBox="0 0 340 340"
-            className="w-full h-full drop-shadow-2xl relative z-10"
+            className="w-full h-full  relative z-10"
             style={{
               transform: `rotate(${rotation}deg)`,
               transition: spinTransition,

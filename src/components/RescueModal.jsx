@@ -72,12 +72,12 @@ export default function RescueModal() {
       {/* Main Scrollable Content: Top Caged Hero Scene + 5-Step Vertical Ladder */}
       <div className="cozy-scroll flex-1 w-full px-4 sm:px-6 md:px-10 py-4 space-y-5 pb-8">
         {/* Caged Cartoon Hero Showcase */}
-        <div className="w-full max-w-2xl mx-auto rounded-3xl p-5 bg-gradient-to-b from-[#1E3A8A]/75 via-[#172554]/90 to-[#0F172A]/95 border-2 border-sky-400/60 shadow-2xl relative overflow-hidden">
+        <div className="w-full max-w-2xl mx-auto rounded-3xl p-5 bg-gradient-to-b from-[#1E3A8A]/75 via-[#172554]/90 to-[#0F172A]/95 border-2 border-sky-400/60  relative overflow-hidden">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-5">
             {/* SVG Metallic Cage with Animated Cartoon Character */}
             <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
               <div className="absolute inset-0 rounded-full bg-sky-400/25 blur-xl animate-pulse" />
-              <svg viewBox="0 0 160 160" className="w-36 h-36 relative z-10 drop-shadow-2xl">
+              <svg viewBox="0 0 160 160" className="w-36 h-36 relative z-10 ">
                 {/* Cage Dome Top */}
                 <path d="M26,48 C26,18 134,18 134,48 Z" fill="#64748B" stroke="#E2E8F0" strokeWidth="3.5" />
                 <circle cx="80" cy="14" r="9" fill="none" stroke="#FFE854" strokeWidth="4" />

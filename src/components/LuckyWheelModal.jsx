@@ -88,7 +88,7 @@ export default function LuckyWheelModal() {
   return (
     <div
       id="lucky-wheel-modal"
-      className="fixed inset-0 z-50 bg-black/84 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-black/84  flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget && !spinning) closeModal();
       }}
@@ -133,7 +133,7 @@ export default function LuckyWheelModal() {
             <svg
               id="lucky-wheel-svg"
               viewBox="0 0 350 350"
-              className="w-full h-full drop-shadow-2xl relative z-10"
+              className="w-full h-full  relative z-10"
               style={{ transform: `rotate(${rotation}deg)`, transition: spinTransition }}
             >
               <defs>
@@ -234,7 +234,7 @@ export default function LuckyWheelModal() {
             <button
               onClick={handleCenterSpin}
               disabled={spinning}
-              className="absolute z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full btn-3d btn-3d-gold flex flex-col items-center justify-center font-black shadow-2xl disabled:opacity-80"
+              className="absolute z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full btn-3d btn-3d-gold flex flex-col items-center justify-center font-black  disabled:opacity-80"
             >
               <span className="text-base sm:text-lg leading-tight">
                 {spinning ? '...' : isAr ? 'تدوير!' : 'SPIN!'}

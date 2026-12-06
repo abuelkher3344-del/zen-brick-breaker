@@ -3,13 +3,16 @@ import {
   Star,
   Lock,
   Crown,
-  Gift,
   Sparkles,
   ChevronRight,
   ChevronLeft,
   Play,
-  Disc,
 } from 'lucide-react';
+import {
+  SolidWheelIcon,
+  SolidGiftIcon,
+  SolidCrownIcon,
+} from './SolidUiIcons';
 import { useGame } from '../context/GameContext';
 import { TOTAL_STAGES, isEasyRestStage, getTodayDateKey } from '../data/gameCatalog';
 
@@ -110,40 +113,41 @@ export default function HomeHub() {
               </div>
             </button>
 
-            {/* Lucky Wheel Button */}
+            {/* Lucky Wheel Button — Crisp 52x52 Golden-Orange Square */}
             <button
               id="open-wheel-btn"
               onClick={() => openModal('wheel')}
-              className="relative px-2.5 sm:px-3.5 py-2 rounded-2xl btn-3d btn-3d-purple flex items-center gap-1.5 shrink-0"
+              className="relative w-[52px] h-[52px] btn-golden-square flex flex-col items-center justify-center shrink-0"
               title={t.spin}
+              aria-label={t.spin}
             >
               {freeSpinReady && (
-                <span className="absolute -top-1.5 -end-1.5 px-1.5 py-0.5 rounded-full bg-[#DC2626] border border-[#FFE854] text-[9px] font-black text-white shadow">
+                <span className="absolute -top-2 inset-x-0.5 py-0.5 rounded-full bg-[#DC2626] border border-[#FFE033] text-[8.5px] font-black text-white text-center leading-none">
                   {isAr ? 'مجاني' : 'FREE'}
                 </span>
               )}
-              <Disc className="w-5 h-5 text-[#FFE854] animate-spin" style={{ animationDuration: '9s' }} />
-              <span className="text-xs sm:text-sm font-black whitespace-nowrap hidden sm:inline">
-                {isAr ? 'عجلة الحظ' : 'Wheel'}
+              <SolidWheelIcon className="w-6 h-6" color="#A83800" />
+              <span className="text-[9px] font-black text-[#A83800] leading-none">
+                {isAr ? 'العجلة' : 'Wheel'}
               </span>
             </button>
           </div>
 
-          {/* 3 Glossy Offer Icons: Gift Parade (علاوة), VIP (كبار الشخصيات), Starter Pack (+200%) */}
+          {/* 3 Crisp 52x52 Golden-Orange Offer Squares: Gift Parade, VIP, Starter (+200%) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Gift Parade */}
             <button
               id="open-parade-btn"
               onClick={() => openModal('parade')}
-              className="relative px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl btn-3d btn-3d-pink flex items-center gap-1.5"
+              className="relative w-[52px] h-[52px] btn-golden-square flex flex-col items-center justify-center shrink-0"
             >
               {paradeActive && (
-                <span className="absolute -top-1.5 -end-1 w-4 h-4 rounded-full bg-[#FFE854] text-[#7C2D12] text-[10px] font-black flex items-center justify-center shadow">
+                <span className="absolute -top-1.5 -end-1 w-4 h-4 rounded-full bg-[#DC2626] border border-[#FFE033] text-white text-[10px] font-black flex items-center justify-center">
                   !
                 </span>
               )}
-              <Gift className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFE854] shrink-0" />
-              <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
+              <SolidGiftIcon className="w-6 h-6" color="#A83800" />
+              <span className="text-[9px] font-black text-[#A83800] leading-none">
                 {isAr ? 'علاوة' : 'Parade'}
               </span>
             </button>
@@ -152,25 +156,23 @@ export default function HomeHub() {
             <button
               id="open-vip-btn"
               onClick={() => openModal('vip')}
-              className="relative px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl btn-3d btn-3d-gold flex items-center gap-1.5"
+              className="relative w-[52px] h-[52px] btn-golden-square flex flex-col items-center justify-center shrink-0"
             >
-              <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-[#7C2D12] fill-[#FEF08A] shrink-0" />
-              <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
-                {isAr ? 'VIP' : 'VIP'}
-              </span>
+              <SolidCrownIcon className="w-6 h-6" color="#A83800" />
+              <span className="text-[9.5px] font-black text-[#A83800] leading-none">VIP</span>
             </button>
 
             {/* Starter Pack (+200%) */}
             <button
               id="open-starter-btn"
               onClick={() => openModal('starter')}
-              className="relative px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl btn-3d btn-3d-orange flex items-center gap-1"
+              className="relative w-[52px] h-[52px] btn-golden-square flex flex-col items-center justify-center shrink-0"
             >
-              <span className="absolute -top-2 inset-x-1 py-0.5 rounded-full bg-[#DC2626] border border-[#FFE854] text-[9px] font-black text-white text-center leading-none shadow">
+              <span className="absolute -top-2 inset-x-0.5 py-0.5 rounded-full bg-[#DC2626] border border-[#FFE033] text-[8.5px] font-black text-white text-center leading-none">
                 {starterAvailable ? '+200%' : '✓'}
               </span>
-              <span className="text-base sm:text-lg leading-none">🧰</span>
-              <span className="text-[11px] sm:text-xs font-black whitespace-nowrap">
+              <span className="text-lg leading-none">🧰</span>
+              <span className="text-[9px] font-black text-[#A83800] leading-none">
                 {isAr ? 'البداية' : 'Starter'}
               </span>
             </button>
